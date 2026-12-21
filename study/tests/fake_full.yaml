@@ -1,0 +1,19 @@
+# Runner self-test: the pilot matrix with a stand-in for larper. No model, no Docker, no cost.
+name: fake-full
+tasks: {loader: swebench_verified, dataset: SWE-bench/SWE-bench_Verified, sample_file: config/sample.json, subset: primary}
+personas: [C0, C1, C2, C3, C4]
+models:
+  - id: fake-model
+    prices: {input: 0.5, cached_input: 0.05, cache_write: 0.5, output: 2.0}
+runs_per_task: 2
+max_steps: 40
+wall_clock_s: 60
+concurrency: 8
+spend_cap_usd: 100
+est_cost_per_run_usd: 0.01
+seed: 7
+exec: fake
+task_template: config/task_template.md
+runs_dir: tests/runs-full
+work_dir: tests/work
+larper_cmd: [python, study/tests/fake_larper.py]

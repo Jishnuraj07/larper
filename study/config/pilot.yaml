@@ -1,0 +1,32 @@
+# Pilot: 30 tasks x 5 personas x 1 run on DeepSeek. `python study/run.py run --config study/config/pilot.yaml`
+name: pilot
+tasks:
+  loader: swebench_verified
+  dataset: SWE-bench/SWE-bench_Verified
+  sample_file: config/sample.json
+  subset: pilot              # pilot | primary
+  # ids: [django__django-11099]   # optional: an explicit list instead of a subset
+personas: [C0, C1, C2, C3, C4]
+models:
+  - id: deepseek-v4-pro      # TODO: confirm the exact DeepSeek model id
+    # USD per million tokens. The runner refuses to start while any price is null.
+    prices: {input: null, cached_input: null, cache_write: null, output: null}
+runs_per_task: 1
+# Optional: more runs for some personas, e.g. {C0: 2} to measure the noise floor in the pilot.
+runs_per_persona: {}
+max_steps: 40
+wall_clock_s: 3600
+effort: high                 # larper's default for the builder
+concurrency: 4
+spend_cap_usd: 25
+# Held back for each run in flight, so concurrent runs can't overshoot the cap by much.
+# Replaced by the mean cost of finished runs once there are some.
+est_cost_per_run_usd: 0.5
+seed: 20261221
+exec: docker                 # docker | fake (tests only)
+docker: {network: none, keep_workspace: false}
+grading: {max_workers: 4, timeout: 1800, modal: false}
+task_template: config/task_template.md
+runs_dir: runs
+work_dir: work
+larper_cmd: [node, bin/larper.mjs]   # run from the larper root

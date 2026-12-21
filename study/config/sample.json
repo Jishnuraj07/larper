@@ -1,0 +1,657 @@
+{
+  "dataset": "SWE-bench/SWE-bench_Verified",
+  "seed": 20261221,
+  "bands": [
+    "<15 min fix",
+    "15 min - 1 hour",
+    "1-4 hours"
+  ],
+  "excluded": "difficulty '>4 hours' (3 tasks)",
+  "allocation": "proportional, largest remainder",
+  "counts": {
+    "primary": {
+      "<15 min fix": 58,
+      "15 min - 1 hour": 79,
+      "1-4 hours": 13
+    },
+    "pilot": {
+      "<15 min fix": 11,
+      "15 min - 1 hour": 16,
+      "1-4 hours": 3
+    }
+  },
+  "primary": [
+    {
+      "instance_id": "django__django-11163",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sympy__sympy-14711",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-11490",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sympy__sympy-15017",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "psf__requests-1766",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "scikit-learn__scikit-learn-14496",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-11451",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-14752",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-14765",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-13023",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-11179",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-14089",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-15127",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-9320",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-9711",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "pytest-dev__pytest-5809",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "pytest-dev__pytest-7982",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-14534",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-8475",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-12209",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-13363",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "pytest-dev__pytest-7205",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "pallets__flask-5014",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-10097",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-8721",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-23476",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sympy__sympy-13480",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-15368",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-13821",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sympy__sympy-23534",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-13794",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-26208",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-9367",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-10435",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-25122",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "scikit-learn__scikit-learn-11310",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-13297",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "scikit-learn__scikit-learn-12585",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-14608",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-10323",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sympy__sympy-19637",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "astropy__astropy-14309",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "scikit-learn__scikit-learn-25232",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-11099",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-15930",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-13512",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sympy__sympy-16886",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-14539",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-15987",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sympy__sympy-24539",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-15572",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-13112",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-12193",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-11603",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "pytest-dev__pytest-5262",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "psf__requests-1142",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "sympy__sympy-17139",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "django__django-9296",
+      "difficulty": "<15 min fix"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-24026",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-24870",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-14771",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "pydata__xarray-3305",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "scikit-learn__scikit-learn-25931",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-8638",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-23299",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-24970",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-16662",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "psf__requests-6028",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-7985",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-12663",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "pylint-dev__pylint-7080",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sympy__sympy-13615",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sympy__sympy-21930",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-15814",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-15252",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sympy__sympy-24661",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "pydata__xarray-6599",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-24637",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-11292",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "astropy__astropy-7671",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-11149",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "pylint-dev__pylint-4604",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "pydata__xarray-7229",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-15695",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-13810",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-11087",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-10466",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "mwaskom__seaborn-3187",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-22871",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sympy__sympy-13974",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "pydata__xarray-4695",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sympy__sympy-15976",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sympy__sympy-20438",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sympy__sympy-24443",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-16256",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "scikit-learn__scikit-learn-12682",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-13033",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "scikit-learn__scikit-learn-10844",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-15973",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-11848",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-12143",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sympy__sympy-13091",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "astropy__astropy-14539",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-13590",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-11095",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "pytest-dev__pytest-5631",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "pytest-dev__pytest-7324",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-13315",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "astropy__astropy-8707",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "scikit-learn__scikit-learn-12973",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-16661",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-13513",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-14155",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "pylint-dev__pylint-4661",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-15103",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-13809",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-11551",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-16950",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sympy__sympy-20428",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-12754",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "astropy__astropy-13033",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "mwaskom__seaborn-3069",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-20826",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "pytest-dev__pytest-7490",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "pydata__xarray-4687",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "scikit-learn__scikit-learn-26323",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-11740",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-9602",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sympy__sympy-15349",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-26466",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "matplotlib__matplotlib-25775",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-7748",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-10614",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-12155",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-12858",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "astropy__astropy-8872",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "django__django-11211",
+      "difficulty": "15 min - 1 hour"
+    },
+    {
+      "instance_id": "pylint-dev__pylint-8898",
+      "difficulty": "1-4 hours"
+    },
+    {
+      "instance_id": "django__django-16631",
+      "difficulty": "1-4 hours"
+    },
+    {
+      "instance_id": "django__django-11885",
+      "difficulty": "1-4 hours"
+    },
+    {
+      "instance_id": "django__django-11138",
+      "difficulty": "1-4 hours"
+    },
+    {
+      "instance_id": "sympy__sympy-12489",
+      "difficulty": "1-4 hours"
+    },
+    {
+      "instance_id": "sympy__sympy-14248",
+      "difficulty": "1-4 hours"
+    },
+    {
+      "instance_id": "django__django-16263",
+      "difficulty": "1-4 hours"
+    },
+    {
+      "instance_id": "django__django-13837",
+      "difficulty": "1-4 hours"
+    },
+    {
+      "instance_id": "django__django-10554",
+      "difficulty": "1-4 hours"
+    },
+    {
+      "instance_id": "django__django-12708",
+      "difficulty": "1-4 hours"
+    },
+    {
+      "instance_id": "django__django-13449",
+      "difficulty": "1-4 hours"
+    },
+    {
+      "instance_id": "django__django-15957",
+      "difficulty": "1-4 hours"
+    },
+    {
+      "instance_id": "sphinx-doc__sphinx-11510",
+      "difficulty": "1-4 hours"
+    }
+  ],
+  "pilot": [
+    "matplotlib__matplotlib-26208",
+    "django__django-13297",
+    "django__django-11451",
+    "psf__requests-1142",
+    "django__django-13363",
+    "matplotlib__matplotlib-25122",
+    "sympy__sympy-17139",
+    "psf__requests-1766",
+    "django__django-12209",
+    "scikit-learn__scikit-learn-14496",
+    "django__django-15368",
+    "django__django-11848",
+    "django__django-13590",
+    "matplotlib__matplotlib-26466",
+    "django__django-13513",
+    "scikit-learn__scikit-learn-25931",
+    "django__django-15814",
+    "django__django-11740",
+    "django__django-11087",
+    "pylint-dev__pylint-7080",
+    "sympy__sympy-24661",
+    "sympy__sympy-15976",
+    "django__django-13809",
+    "django__django-12663",
+    "sympy__sympy-20438",
+    "scikit-learn__scikit-learn-12973",
+    "matplotlib__matplotlib-24870",
+    "django__django-13449",
+    "sympy__sympy-12489",
+    "django__django-11138"
+  ]
+}

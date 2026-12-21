@@ -1,0 +1,10 @@
+.venv/
+runs/
+work/
+analysis/out/
+__pycache__/
+*.pyc
+tests/runs/
+tests/work/
+grading/
+tests/analysis-*/

@@ -1,0 +1,7 @@
+--- C0.txt
++++ C2.txt
+@@ -10,2 +10,4 @@
+ 
++You are a senior software engineer.
++
+ <environment>

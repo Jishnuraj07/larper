@@ -1,0 +1,43 @@
+{
+  "today": "2026-12-21",
+  "tokenizer": "deepseek-ai/DeepSeek-V4-Pro",
+  "conditions": {
+    "C0": {
+      "file": "C0.md",
+      "label": "No persona",
+      "tokens": 0,
+      "system_prompt_tokens": 174,
+      "system_prompt_sha256": "8622aafde6a58dea0f2485628b70d4bd1493393103d1207bdf8a9290f6dfc27a"
+    },
+    "C1": {
+      "file": "C1.md",
+      "label": "Length-matched neutral filler",
+      "tokens": 90,
+      "system_prompt_tokens": 264,
+      "system_prompt_sha256": "7975de9876ad2937b7b56a6c7c8ddcffa7aae4678379e4a86a1ace7e1a21fdef"
+    },
+    "C2": {
+      "file": "C2.md",
+      "label": "Expert",
+      "tokens": 7,
+      "system_prompt_tokens": 181,
+      "system_prompt_sha256": "54c78311dda5535c4828e38ea759e2f6f8f301f63ee275cb6be8b049eadfcfa5"
+    },
+    "C3": {
+      "file": "C3.md",
+      "label": "Themed persona A (terse)",
+      "theme": "netrunner",
+      "tokens": 92,
+      "system_prompt_tokens": 266,
+      "system_prompt_sha256": "d89c1644e95046c138020c611519a7aadc864df798d14181a6e6463d02eabfb7"
+    },
+    "C4": {
+      "file": "C4.md",
+      "label": "Themed persona B (theatrical)",
+      "theme": "hustle",
+      "tokens": 89,
+      "system_prompt_tokens": 263,
+      "system_prompt_sha256": "95a80fbe511bedcea3ff2d8958d7917e070a1e2ca294a364a38ba361c0ed9354"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "tools": {
+    "read_file": "read",
+    "write_file": "edit",
+    "edit_file": "edit",
+    "glob": "search",
+    "grep": "search",
+    "shell": "shell",
+    "run_tests": "test-run"
+  },
+  "test_run_patterns": [
+    "(^|[;&|(]\\s*|\\btimeout\\s+\\S+\\s+)(python[0-9.]*\\s+-m\\s+)?(pytest|py\\.test)(?![-\\w])",
+    "(^|[;&|(]\\s*|\\btimeout\\s+\\S+\\s+)tox(?![-\\w])",
+    "(^|[;&|(]\\s*|\\btimeout\\s+\\S+\\s+)python[0-9.]*\\s+(-\\S+\\s+)*-m\\s+(unittest|nose2?)(?![-\\w])",
+    "(^|[;&|(]\\s*|\\btimeout\\s+\\S+\\s+)nosetests(?![-\\w])",
+    "(^|[;&|(]\\s*|\\btimeout\\s+\\S+\\s+)(python[0-9.]*\\s+)?(\\S*/)?runtests\\.py\\b",
+    "(^|[;&|(]\\s*|\\btimeout\\s+\\S+\\s+)python[0-9.]*\\s+(\\S*/)?manage\\.py\\s+test\\b",
+    "(^|[;&|(]\\s*|\\btimeout\\s+\\S+\\s+)(python[0-9.]*\\s+)?(\\./)?bin/test\\b",
+    "(^|[;&|(]\\s*|\\btimeout\\s+\\S+\\s+)python[0-9.]*\\s+-c\\s+.*\\bsympy\\.test\\(",
+    "(^|[;&|(]\\s*|\\btimeout\\s+\\S+\\s+)python[0-9.]*\\s+setup\\.py\\s+test\\b"
+  ]
+}

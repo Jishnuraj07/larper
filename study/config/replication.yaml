@@ -1,0 +1,28 @@
+# Claude replication: 50 tasks x C0, C1 and the most effective themed persona. Runs after the primary.
+name: replication
+tasks:
+  loader: swebench_verified
+  dataset: SWE-bench/SWE-bench_Verified
+  sample_file: config/sample.json
+  subset: primary
+  first_n: 50                # TODO: or a stratified 50; decide with the primary results
+personas: [C0, C1, C3]       # TODO: replace C3 with the most effective themed persona
+models:
+  - id: claude-haiku-4-5     # TODO: confirm the Claude model
+    prices: {input: null, cached_input: null, cache_write: null, output: null}
+runs_per_task: 2
+runs_per_persona: {}
+max_steps: 40
+wall_clock_s: 3600
+effort: high
+concurrency: 4
+spend_cap_usd: null
+est_cost_per_run_usd: 0.5
+seed: 20261222
+exec: docker
+docker: {network: none, keep_workspace: false}
+grading: {max_workers: 4, timeout: 1800, modal: false}
+task_template: config/task_template.md
+runs_dir: runs
+work_dir: work
+larper_cmd: [node, bin/larper.mjs]
