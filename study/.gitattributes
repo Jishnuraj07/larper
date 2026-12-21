@@ -1,0 +1,2 @@
+# Prompt hashes and token counts depend on exact bytes: keep study files LF on every platform.
+* text=auto eol=lf
