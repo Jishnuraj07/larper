@@ -32,8 +32,21 @@ export interface EventMap {
   turn_start: { crew: CrewName };
   text: { crew: CrewName; delta: string };
   thinking: { crew: CrewName; delta: string };
-  tool_start: { crew: CrewName; id: string; name: string; summary: string };
-  tool_end: { crew: CrewName; id: string; name: string; ok: boolean; summary: string };
+  tool_start: { crew: CrewName; id: string; name: string; summary: string; input: unknown };
+  /** exitCode is set by tools that run a command (shell, run_tests). */
+  tool_end: { crew: CrewName; id: string; name: string; ok: boolean; summary: string; exitCode?: number | null };
+  /** One model request. Token fields follow the provider's usage; cached input is billed apart. */
+  model_call: {
+    crew: CrewName;
+    /** The model id the provider reports serving, which can be more exact than the one asked for. */
+    model: string;
+    inputTokens: number;
+    cachedInputTokens: number;
+    cacheWriteTokens: number;
+    outputTokens: number;
+    latencyMs: number;
+    stopReason: string | null;
+  };
   approval: { crew: CrewName; tool: string; summary: string; approved: boolean; risky: boolean };
   edit: { crew: CrewName; path: string };
   shell_result: { crew: CrewName; command: string; exitCode: number | null; risky: boolean; approved: boolean };

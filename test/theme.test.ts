@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { THEMES, fill, findTheme, setTheme, theme } from "../src/theme/index.js";
 import { HACK_IDS, REWARDS, allHacks, hack } from "../src/game/hacks.js";
 import { RANK_MINS, progress, threatFor } from "../src/game/ranks.js";
-import { personas, systemPrompt } from "../src/agent/personas.js";
+import { BUILDER_OPENING, personas, systemPrompt } from "../src/agent/personas.js";
 
 afterEach(() => setTheme("netrunner"));
 
@@ -74,9 +74,11 @@ describe("themes", () => {
       setTheme(t.id);
       for (const crew of ["builder", "planner", "critic", "narrator"] as const) {
         const prompt = systemPrompt(crew, "/project");
-        expect(prompt.startsWith(`You are ${t.crew[crew].title},`)).toBe(true);
+        const opening = crew === "builder" ? BUILDER_OPENING : `You are ${t.crew[crew].title},`;
+        expect(prompt.startsWith(opening)).toBe(true);
         expect(prompt).toContain("Project root: /project");
       }
+      expect(systemPrompt("builder", "/p")).toContain(`Persona: you are ${t.crew.builder.title}, ${t.prompts.builder.who}: ${t.prompts.builder.persona}.`);
       expect(systemPrompt("critic", "/p")).toMatch(/VERDICT: APPROVED/);
       expect(systemPrompt("planner", "/p")).toContain(`${t.crew.builder.title} will build what you plan, and ${t.crew.critic.title} will review it.`);
     }

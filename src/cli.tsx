@@ -7,6 +7,12 @@ import { Session } from "./session.js";
 import { EARCONS, play, type Earcon } from "./audio/earcons.js";
 import { THEMES } from "./theme/index.js";
 
+// `larper run ...`: the headless entry for experiments (src/headless). No UI is started.
+if (process.argv[2] === "run") {
+  const { main } = await import("./headless/index.js");
+  process.exit(await main(process.argv.slice(3)));
+}
+
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
@@ -24,6 +30,7 @@ if (values.help) {
   console.log(`larper: a coding-agent harness that plays dress-up
 
 Usage: larper [task] [options]
+       larper run --help   (headless runs for experiments)
 
   --theme <name>  ${Object.keys(THEMES).join(", ")} (or linkedin, cyberpunk,
                   greek, fantasy, space); the default is the one in config.json

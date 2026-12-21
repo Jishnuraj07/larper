@@ -2,8 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { Bus } from "../events.js";
 import type { Config, CrewName } from "../config.js";
 import { featuresOf } from "../providers.js";
-import { systemPrompt } from "./personas.js";
-import { findTool, toolParams, type ApprovalRequest, type ToolContext } from "./tools.js";
+import { systemPrompt, type PromptOptions } from "./personas.js";
+import { findTool, toolParams, type ApprovalRequest, type CommandRunner, type ToolContext } from "./tools.js";
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
 type ContentParam = Anthropic.Beta.BetaContentBlockParam;
@@ -19,6 +19,12 @@ export interface AgentOptions {
   approve: (req: ApprovalRequest) => Promise<boolean>;
   /** Restrict the crew member to these tools. Omit for every tool; [] for none. */
   tools?: string[];
+  /** Stop a run once this many tool calls have run (stopReason "step_cap"). Omit for no cap. */
+  maxToolCalls?: number;
+  /** Replace the builder's persona block or pin the environment block (headless study runs). */
+  prompt?: PromptOptions;
+  /** Run shell and run_tests commands elsewhere, e.g. in a container. */
+  exec?: CommandRunner;
 }
 
 export interface RunResult {
@@ -37,7 +43,8 @@ export class Agent {
 
   constructor(private opts: AgentOptions) {
     this.crew = opts.crew;
-    this.tools = opts.tools && opts.tools.length === 0 ? [] : toolParams(opts.tools);
+    const shell = opts.prompt?.environment?.shell;
+    this.tools = opts.tools && opts.tools.length === 0 ? [] : toolParams(opts.tools, shell);
   }
 
   reset(): void {
@@ -55,7 +62,7 @@ export class Agent {
       model: f.model,
       max_tokens: f.maxTokens,
       // Rebuilt each time: switching themes mid-session changes the voice, not the history.
-      system: systemPrompt(this.crew, this.opts.root),
+      system: this.systemPrompt(),
       messages: this.messages,
       ...(f.cache ? { cache_control: { type: "ephemeral" as const } } : {}),
       ...(this.tools.length ? { tools: this.tools } : {}),
@@ -63,6 +70,11 @@ export class Agent {
       ...(f.effort ? { output_config: { effort: this.opts.config.effort[this.crew] } } : {}),
       ...(f.fallbacks ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : {}),
     };
+  }
+
+  /** The system prompt as it is sent on the next request. */
+  systemPrompt(): string {
+    return systemPrompt(this.crew, this.opts.root, this.opts.prompt);
   }
 
   async run(prompt: string | ContentParam[], signal?: AbortSignal): Promise<RunResult> {
@@ -75,6 +87,8 @@ export class Agent {
     let inputTokens = 0;
     let outputTokens = 0;
     let jsonRetries = 0;
+    let toolCalls = 0;
+    const cap = this.opts.maxToolCalls;
 
     try {
       for (let i = 0; i < MAX_ITERATIONS; i++) {
@@ -82,6 +96,7 @@ export class Agent {
           stopReason = "aborted";
           break;
         }
+        const started = Date.now();
         const stream = client.beta.messages.stream(this.params(), { signal });
         stream.on("text", (delta) => bus.emit("text", { crew: this.crew, delta }));
         stream.on("thinking", (delta) => bus.emit("thinking", { crew: this.crew, delta }));
@@ -98,6 +113,16 @@ export class Agent {
           continue;
         }
 
+        bus.emit("model_call", {
+          crew: this.crew,
+          model: message.model ?? this.model,
+          inputTokens: message.usage.input_tokens,
+          cachedInputTokens: message.usage.cache_read_input_tokens ?? 0,
+          cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
+          outputTokens: message.usage.output_tokens,
+          latencyMs: Date.now() - started,
+          stopReason: message.stop_reason,
+        });
         inputTokens += message.usage.input_tokens + (message.usage.cache_read_input_tokens ?? 0);
         outputTokens += message.usage.output_tokens;
         stopReason = message.stop_reason;
@@ -135,9 +160,22 @@ export class Agent {
           continue;
         }
 
-        const results = await Promise.all(toolUses.map((t) => this.runTool(t, signal)));
+        // With a cap, run only the calls that fit; the rest come back unrun.
+        const allowed = cap === undefined ? toolUses.length : Math.max(0, cap - toolCalls);
+        const ran = await Promise.all(toolUses.slice(0, allowed).map((t) => this.runTool(t, signal)));
+        const skipped: ContentParam[] = toolUses.slice(allowed).map((t) => ({
+          type: "tool_result",
+          tool_use_id: t.id,
+          is_error: true,
+          content: "The tool-call limit for this run was reached, so this call was not run.",
+        }));
+        toolCalls += ran.length;
         // All results go back in one user message so parallel calls stay parallel.
-        this.messages.push({ role: "user", content: results });
+        this.messages.push({ role: "user", content: [...ran, ...skipped] });
+        if (cap !== undefined && toolCalls >= cap) {
+          stopReason = "step_cap";
+          break;
+        }
       }
     } catch (err) {
       if (signal?.aborted) {
@@ -173,15 +211,25 @@ export class Agent {
     }
     const input = parsed.data as never;
     const summary = tool.summarize(input);
-    bus.emit("tool_start", { crew: this.crew, id: use.id, name: use.name, summary });
-    const ctx: ToolContext = { root: this.opts.root, crew: this.crew, bus, approve: this.opts.approve, signal };
+    bus.emit("tool_start", { crew: this.crew, id: use.id, name: use.name, summary, input });
+    const meta: { exitCode?: number | null } = {};
+    const ctx: ToolContext = {
+      root: this.opts.root,
+      crew: this.crew,
+      bus,
+      approve: this.opts.approve,
+      signal,
+      exec: this.opts.exec,
+      displayRoot: this.opts.prompt?.environment?.root,
+      meta,
+    };
     try {
       const out = await tool.run(input, ctx);
-      bus.emit("tool_end", { crew: this.crew, id: use.id, name: use.name, ok: true, summary: firstLine(out) });
+      bus.emit("tool_end", { crew: this.crew, id: use.id, name: use.name, ok: true, summary: firstLine(out), exitCode: meta.exitCode });
       return { type: "tool_result", tool_use_id: use.id, content: out };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      bus.emit("tool_end", { crew: this.crew, id: use.id, name: use.name, ok: false, summary: msg });
+      bus.emit("tool_end", { crew: this.crew, id: use.id, name: use.name, ok: false, summary: msg, exitCode: meta.exitCode });
       return { type: "tool_result", tool_use_id: use.id, is_error: true, content: msg };
     }
   }

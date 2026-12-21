@@ -7,6 +7,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { Bus } from "../events.js";
 import type { CrewName } from "../config.js";
 import { confine, isRisky } from "./safety.js";
+import { defaultShell } from "./personas.js";
 import { parseTestOutput, stripAnsi } from "./testParse.js";
 
 const MAX_OUTPUT = 30_000;
@@ -27,6 +28,27 @@ export interface ToolContext {
   /** Ask the Operator (the user). Resolves true when the action may go ahead. */
   approve: (req: ApprovalRequest) => Promise<boolean>;
   signal?: AbortSignal;
+  /** Run shell and run_tests commands somewhere else (e.g. inside a container). Default: runShell in root. */
+  exec?: CommandRunner;
+  /** The root as the model is told it, e.g. `/testbed`. Absolute paths under it map onto root. */
+  displayRoot?: string;
+  /** Per call: tools that run a command record its exit code here. */
+  meta?: { exitCode?: number | null };
+}
+
+export type CommandRunner = (command: string, timeoutMs: number, signal?: AbortSignal) => Promise<ShellResult>;
+
+/** A model-supplied path, with the display root mapped back onto the real one, confined to the root. */
+function resolvePath(ctx: ToolContext, requested: string): string {
+  const shown = ctx.displayRoot?.replace(/\/+$/, "");
+  if (shown && (requested === shown || requested.startsWith(shown + "/"))) {
+    requested = requested.slice(shown.length).replace(/^\/+/, "") || ".";
+  }
+  return confine(ctx.root, requested);
+}
+
+function exec(ctx: ToolContext, command: string, timeoutMs: number): Promise<ShellResult> {
+  return ctx.exec ? ctx.exec(command, timeoutMs, ctx.signal) : runShell(command, ctx.root, timeoutMs, ctx.signal);
 }
 
 interface ToolDef<S extends z.ZodObject> {
@@ -143,7 +165,7 @@ export const TOOLS = [
     }),
     summarize: (i) => i.path,
     run: async (i, ctx) => {
-      const file = confine(ctx.root, i.path);
+      const file = resolvePath(ctx, i.path);
       const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
       const start = (i.offset ?? 1) - 1;
       const slice = lines.slice(start, start + (i.limit ?? 2000));
@@ -159,7 +181,7 @@ export const TOOLS = [
     schema: z.object({ path: z.string(), content: z.string() }),
     summarize: (i) => i.path,
     run: async (i, ctx) => {
-      const file = confine(ctx.root, i.path);
+      const file = resolvePath(ctx, i.path);
       const exists = fs.existsSync(file);
       const lines = i.content.split("\n").length;
       if (!(await gate(ctx, "write_file", i.path, `${exists ? "overwrite" : "create"} ${i.path} (${lines} lines)`))) {
@@ -184,7 +206,7 @@ export const TOOLS = [
     }),
     summarize: (i) => i.path,
     run: async (i, ctx) => {
-      const file = confine(ctx.root, i.path);
+      const file = resolvePath(ctx, i.path);
       const text = fs.readFileSync(file, "utf8");
       // Files with CRLF endings: match the model's LF text against them too.
       const crlf = text.includes("\r\n");
@@ -243,10 +265,7 @@ export const TOOLS = [
   }),
   def({
     name: "shell",
-    description:
-      process.platform === "win32"
-        ? "Run a PowerShell command in the project root. Use PowerShell syntax. Returns combined output and exit code. Use run_tests for test suites."
-        : "Run a bash command in the project root. Returns combined output and exit code. Use run_tests for test suites.",
+    description: shellDescription(defaultShell()),
     readOnly: false,
     schema: z.object({
       command: z.string(),
@@ -260,7 +279,8 @@ export const TOOLS = [
         ctx.bus.emit("shell_result", { crew: ctx.crew, command: i.command, exitCode: null, risky, approved });
         return DECLINED;
       }
-      const r = await runShell(i.command, ctx.root, i.timeout_ms ?? 120_000, ctx.signal);
+      const r = await exec(ctx, i.command, i.timeout_ms ?? 120_000);
+      if (ctx.meta) ctx.meta.exitCode = r.exitCode;
       ctx.bus.emit("shell_result", { crew: ctx.crew, command: i.command, exitCode: r.exitCode, risky, approved });
       return clip(`${r.output.trim() || "(no output)"}\n\n[exit code ${r.exitCode}${r.timedOut ? ", timed out" : ""}]`);
     },
@@ -276,7 +296,8 @@ export const TOOLS = [
     summarize: (i) => i.command,
     run: async (i, ctx) => {
       if (!(await gate(ctx, "run_tests", i.command, i.command))) return DECLINED;
-      const r = await runShell(i.command, ctx.root, 600_000, ctx.signal);
+      const r = await exec(ctx, i.command, 600_000);
+      if (ctx.meta) ctx.meta.exitCode = r.exitCode;
       const result = parseTestOutput(r.output, r.exitCode);
       ctx.bus.emit("test_result", result);
       const head = `Tests: ${result.failed} failed, ${result.passed} passed${result.parsed ? "" : " (counts inferred from exit code)"}`;
@@ -289,11 +310,20 @@ export type AnyTool = (typeof TOOLS)[number];
 
 export const READ_ONLY_TOOLS = TOOLS.filter((t) => t.readOnly).map((t) => t.name);
 
-/** API definitions. Kept in a fixed order so the tool list stays cache-stable. */
-export function toolParams(names?: string[]): Anthropic.Beta.BetaTool[] {
+function shellDescription(shell: "bash" | "powershell"): string {
+  return shell === "powershell"
+    ? "Run a PowerShell command in the project root. Use PowerShell syntax. Returns combined output and exit code. Use run_tests for test suites."
+    : "Run a bash command in the project root. Returns combined output and exit code. Use run_tests for test suites.";
+}
+
+/**
+ * API definitions. Kept in a fixed order so the tool list stays cache-stable.
+ * `shell` picks the shell tool's description; it defaults to this machine's shell.
+ */
+export function toolParams(names?: string[], shell: "bash" | "powershell" = defaultShell()): Anthropic.Beta.BetaTool[] {
   return TOOLS.filter((t) => !names || names.includes(t.name)).map((t) => ({
     name: t.name,
-    description: t.description,
+    description: t.name === "shell" ? shellDescription(shell) : t.description,
     input_schema: z.toJSONSchema(t.schema) as Anthropic.Beta.BetaTool.InputSchema,
     eager_input_streaming: true,
   }));

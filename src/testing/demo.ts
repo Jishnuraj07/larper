@@ -4,6 +4,7 @@ import { execSync } from "node:child_process";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { CrewName } from "../config.js";
 import { THEMES } from "../theme/index.js";
+import { BUILDER_OPENING } from "../agent/personas.js";
 
 type ScriptedMessage = { stop_reason: string; content: Array<Record<string, unknown>> };
 
@@ -29,6 +30,7 @@ export function demoScripts(testCommand = "node --test"): Partial<Record<CrewNam
 /** Which crew member a request is for, from the persona line that opens its system prompt, in any theme. */
 function crewOf(system: unknown): CrewName | null {
   const text = typeof system === "string" ? system : "";
+  if (text.startsWith(BUILDER_OPENING)) return "builder";
   for (const t of Object.values(THEMES)) {
     for (const [crew, skin] of Object.entries(t.crew)) if (text.startsWith(`You are ${skin.title},`)) return crew as CrewName;
   }
