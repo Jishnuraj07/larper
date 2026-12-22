@@ -46,7 +46,9 @@ Run everything from the larper root, with the venv's Python (`study/.venv/bin/py
 python study/scripts/check_personas.py
 ```
 
-**2. The sample** is already drawn (`config/sample.json`, seed 20261221): 58 / 79 / 13 tasks across `<15 min fix` / `15 min - 1 hour` / `1-4 hours`, proportional to the dataset, with the 3 tasks over 4 hours left out. The pilot is a stratified 30 (11 / 16 / 3) drawn from it. `scripts/sample_tasks.py` redraws both.
+**2. The sample** is already drawn (`config/sample.json`, seed 20261221): 58 / 79 / 13 tasks across `<15 min fix` / `15 min - 1 hour` / `1-4 hours`, proportional to the dataset, with the 3 tasks over 4 hours left out. The pilot is a stratified 30 (11 / 16 / 3) drawn from it, and the small pilot a stratified 10 (4 / 5 / 1) drawn from the pilot. `scripts/sample_tasks.py` redraws all three.
+
+**2b. Small pilot first** (`config/pilot_small.yaml`: 10 tasks × 5 personas, $8 cap), to measure the real cost per run before committing the budget to the full pilot. Its runs land in the same folders, so the full pilot skips them afterwards.
 
 **3. Pilot.** In `config/pilot.yaml`, fill in the model id and the four prices (USD per million tokens). The runner refuses to start without them, because the spend cap depends on them. Then:
 ```sh

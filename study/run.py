@@ -76,12 +76,15 @@ def load_config(path: Path) -> dict:
 def select_tasks(cfg: dict) -> list[Task]:
     t = cfg["tasks"]
     sample = load_sample(study_path(t["sample_file"]))
+    subset = t.get("subset", "pilot")
     if "ids" in t:
         ids = list(t["ids"])
-    elif t.get("subset", "pilot") == "pilot":
-        ids = list(sample["pilot"])
-    else:
+    elif subset == "primary":
         ids = [r["instance_id"] for r in sample["primary"]]
+    elif subset in sample and isinstance(sample[subset], list):
+        ids = list(sample[subset])  # pilot, pilot_small
+    else:
+        raise SystemExit(f"unknown task subset {subset!r}; sample.json has primary, pilot, pilot_small")
     if "first_n" in t:
         ids = ids[: int(t["first_n"])]
     if cfg["exec"] == "fake":

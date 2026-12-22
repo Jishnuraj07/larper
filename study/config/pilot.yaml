@@ -4,13 +4,18 @@ tasks:
   loader: swebench_verified
   dataset: SWE-bench/SWE-bench_Verified
   sample_file: config/sample.json
-  subset: pilot              # pilot | primary
+  subset: pilot              # pilot_small | pilot | primary
   # ids: [django__django-11099]   # optional: an explicit list instead of a subset
 personas: [C0, C1, C2, C3, C4]
 models:
-  - id: deepseek-v4-pro      # TODO: confirm the exact DeepSeek model id
-    # USD per million tokens. The runner refuses to start while any price is null.
-    prices: {input: null, cached_input: null, cache_write: null, output: null}
+  - id: deepseek-v4-pro
+    # The API reports only the alias. Its pricing page names the version behind it:
+    # DeepSeek-V4-Pro-0813 (checked 2026-12-22). Check again before and after each run.
+    version_note: DeepSeek-V4-Pro-0813
+    # USD per million tokens, DeepSeek's PEAK rates (01:00-04:00 and 06:00-10:00 UTC, Mon-Fri).
+    # All other hours bill at half, so the computed cost and the spend cap err on the safe side.
+    # DeepSeek has no separate cache-write charge, so cache_write is the cache-miss input price.
+    prices: {input: 1.32, cached_input: 0.044, cache_write: 1.32, output: 3.96}
 runs_per_task: 1
 # Optional: more runs for some personas, e.g. {C0: 2} to measure the noise floor in the pilot.
 runs_per_persona: {}
@@ -18,7 +23,7 @@ max_steps: 40
 wall_clock_s: 3600
 effort: high                 # larper's default for the builder
 concurrency: 4
-spend_cap_usd: 25
+spend_cap_usd: 8           # the account holds $10 in total
 # Held back for each run in flight, so concurrent runs can't overshoot the cap by much.
 # Replaced by the mean cost of finished runs once there are some.
 est_cost_per_run_usd: 0.5

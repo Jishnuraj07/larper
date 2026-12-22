@@ -92,15 +92,17 @@ def stratified_sample(tasks: list[Task], n: int, bands: list[str], seed: int) ->
     return picked
 
 
-def write_sample(path: Path, primary: list[Task], pilot: list[Task], meta: dict) -> None:
+def write_sample(path: Path, primary: list[Task], pilot: list[Task], pilot_small: list[Task], meta: dict) -> None:
     doc = {
         **meta,
         "counts": {
             "primary": {b: sum(t.difficulty == b for t in primary) for b in meta["bands"]},
             "pilot": {b: sum(t.difficulty == b for t in pilot) for b in meta["bands"]},
+            "pilot_small": {b: sum(t.difficulty == b for t in pilot_small) for b in meta["bands"]},
         },
         "primary": [{"instance_id": t.instance_id, "difficulty": t.difficulty} for t in primary],
         "pilot": [t.instance_id for t in pilot],
+        "pilot_small": [t.instance_id for t in pilot_small],
     }
     path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8", newline="\n")
 
