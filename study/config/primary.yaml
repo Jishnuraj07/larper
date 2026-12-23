@@ -19,7 +19,7 @@ models:
 runs_per_task: 2
 # Optional: more runs for some personas, e.g. {C0: 2} to measure the noise floor in the pilot.
 runs_per_persona: {}
-max_steps: 40
+max_steps: 100   # raised from 40 after pilot_small (29/50 runs capped)
 wall_clock_s: 3600
 effort: high                 # larper's default for the builder
 concurrency: 4
@@ -32,6 +32,6 @@ exec: docker                 # docker | fake (tests only)
 docker: {network: none, keep_workspace: false}
 grading: {max_workers: 4, timeout: 1800, modal: false}
 task_template: config/task_template.md
-runs_dir: runs
+runs_dir: runs_cap100       # separate from the 40-cap runs in runs/
 work_dir: work
 larper_cmd: [node, bin/larper.mjs]   # run from the larper root

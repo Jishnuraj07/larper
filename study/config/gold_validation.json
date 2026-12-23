@@ -1,0 +1,316 @@
+{
+  "django__django-11087": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "django__django-11138": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "1-4 hours",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "django__django-11451": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "<15 min fix",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "django__django-11740": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot-small__20261223T135125",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T14:22:28+00:00"
+  },
+  "django__django-11848": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot-small__20261223T135125",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T14:22:28+00:00"
+  },
+  "django__django-12209": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "<15 min fix",
+    "harness_run_id": "gold__pilot-small__20261223T135125",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T14:22:28+00:00"
+  },
+  "django__django-12663": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot-small__20261223T135125",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T14:22:28+00:00"
+  },
+  "django__django-13297": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "<15 min fix",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "django__django-13363": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "<15 min fix",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "django__django-13449": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "1-4 hours",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "django__django-13513": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "django__django-13590": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "django__django-13809": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "django__django-15368": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "<15 min fix",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "django__django-15814": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "matplotlib__matplotlib-24870": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot-small__20261223T135125",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T14:22:28+00:00"
+  },
+  "matplotlib__matplotlib-25122": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "<15 min fix",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "matplotlib__matplotlib-26208": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "<15 min fix",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "matplotlib__matplotlib-26466": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "psf__requests-1142": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "<15 min fix",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "psf__requests-1766": {
+    "resolved": false,
+    "status": "unresolved",
+    "patch_applied": true,
+    "failing": {
+      "PASS_TO_PASS": [
+        "test_requests.py::RequestsTestCase::test_mixed_case_scheme_acceptable"
+      ]
+    },
+    "difficulty": "<15 min fix",
+    "harness_run_id": "gold__e2e__20261223T135001",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T13:51:18+00:00"
+  },
+  "pylint-dev__pylint-7080": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "scikit-learn__scikit-learn-12973": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "scikit-learn__scikit-learn-14496": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "<15 min fix",
+    "harness_run_id": "gold__pilot-small__20261223T135125",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T14:22:28+00:00"
+  },
+  "scikit-learn__scikit-learn-25931": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "sympy__sympy-12489": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "1-4 hours",
+    "harness_run_id": "gold__pilot-small__20261223T135125",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T14:22:28+00:00"
+  },
+  "sympy__sympy-15976": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  },
+  "sympy__sympy-17139": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "<15 min fix",
+    "harness_run_id": "gold__pilot-small__20261223T135125",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T14:22:28+00:00"
+  },
+  "sympy__sympy-17655": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "<15 min fix",
+    "harness_run_id": "gold__pilot-small__20261223T142500",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T14:26:29+00:00"
+  },
+  "sympy__sympy-20438": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot-small__20261223T135125",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T14:22:28+00:00"
+  },
+  "sympy__sympy-24661": {
+    "resolved": true,
+    "status": "resolved",
+    "patch_applied": true,
+    "failing": {},
+    "difficulty": "15 min - 1 hour",
+    "harness_run_id": "gold__pilot__20261223T165148",
+    "dataset": "SWE-bench/SWE-bench_Verified",
+    "checked_at": "2026-12-23T17:54:04+00:00"
+  }
+}

@@ -3,6 +3,7 @@
     python study/run.py run    --config study/config/pilot.yaml [--dry-run]
     python study/run.py grade  --config study/config/pilot.yaml [--regrade]
     python study/run.py status --config study/config/pilot.yaml
+    python study/run.py validate --config study/config/pilot.yaml   # grade the gold patches first
 
 Resumable: a run whose result.json exists is skipped, and a run folder without one
 (an interrupted run) is cleared and redone. Run order is shuffled with the config's
@@ -33,7 +34,7 @@ STUDY = Path(__file__).resolve().parent
 LARPER = STUDY.parent
 sys.path.insert(0, str(STUDY))
 
-from studylib.grading import check_grader, model_name, parse_report, report_path, run_harness, safe, write_predictions  # noqa: E402
+from studylib.grading import check_grader, instance_tests, model_name, parse_report, report_path, run_harness, safe, write_predictions  # noqa: E402
 from studylib.tasks import Task, load_sample, tasks_by_id  # noqa: E402
 
 PRICE_KEYS = ("input", "cached_input", "cache_write", "output")
@@ -109,6 +110,20 @@ def build_matrix(cfg: dict, tasks: list[Task]) -> list[RunSpec]:
                     d = runs_dir / safe(m["id"]) / persona / task.instance_id / f"run{k}"
                     specs.append(RunSpec(m["id"], m.get("prices") or {}, persona, task, k, d))
     return specs
+
+
+def trace_max_steps(d: Path) -> int | None:
+    """The tool-call cap a finished run was made under, from its run_start trace event."""
+    f = d / "trace.jsonl"
+    if not f.exists():
+        return None
+    with f.open(encoding="utf-8") as fh:
+        first = fh.readline()
+    try:
+        v = json.loads(first).get("max_steps")
+    except ValueError:
+        return None
+    return int(v) if v is not None else None
 
 
 def read_result(d: Path) -> dict | None:
@@ -220,8 +235,21 @@ def cmd_run(cfg: dict, dry_run: bool) -> int:
     if real:
         for g in {t.grader for t in tasks}:
             check_grader(g)
+        gold = load_gold()
+        unchecked = [t.instance_id for t in tasks if t.instance_id not in gold]
+        broken = [t.instance_id for t in tasks if t.instance_id in gold and not gold[t.instance_id].get("resolved")]
+        if unchecked:
+            print(f"warning: {len(unchecked)} task(s) not gold-validated yet; run `validate` first: {', '.join(unchecked[:5])}"
+                  + (" ..." if len(unchecked) > 5 else ""))
+        if broken:
+            print(f"warning: the gold patch does not resolve {len(broken)} task(s) here: {', '.join(broken)}")
     specs = build_matrix(cfg, tasks)
-    done = [s for s in specs if (s.dir / "result.json").exists()]
+    done =[s for s in specs if (s.dir / "result.json").exists()]
+    stale = [s.key for s in done if trace_max_steps(s.dir) not in (None, int(cfg["max_steps"]))]
+    if stale:
+        print(f"error: {len(stale)} finished run(s) in {cfg.get('runs_dir', 'runs')}/ used a different max_steps than "
+              f"this config ({cfg['max_steps']}); use another runs_dir. First: {stale[0]}")
+        return 2
     pending = [s for s in specs if not (s.dir / "result.json").exists()]
     random.Random(cfg["seed"]).shuffle(pending)
     prices = {m["id"]: m.get("prices") or {} for m in cfg["models"]}
@@ -323,6 +351,50 @@ def cmd_grade(cfg: dict, regrade: bool) -> int:
     return 1 if failed else 0
 
 
+GOLD_FILE = STUDY / "config" / "gold_validation.json"
+
+
+def load_gold() -> dict:
+    return json.loads(GOLD_FILE.read_text(encoding="utf-8")) if GOLD_FILE.exists() else {}
+
+
+def cmd_validate(cfg: dict, regrade: bool) -> int:
+    """Grade each selected task's gold patch in this environment. A task whose gold patch doesn't
+    resolve can't be resolved by any run here (live-network tests, stale certificates, ...),
+    so it would only lower every persona's rate. Results are merged into config/gold_validation.json."""
+    tasks = select_tasks(cfg)
+    for g in {t.grader for t in tasks}:
+        check_grader(g)
+    gold = load_gold()
+    todo = [t for t in tasks if regrade or t.instance_id not in gold]
+    print(f"{len(tasks)} tasks, {len(tasks) - len(todo)} already validated, {len(todo)} to grade", flush=True)
+    g = cfg["grading"]
+    cwd = STUDY / "grading"
+    if todo:
+        run_id = f"gold__{cfg['name']}__{datetime.now(timezone.utc):%Y%m%dT%H%M%S}"
+        r = run_harness("gold", run_id, cfg["tasks"]["dataset"], cwd, int(g.get("max_workers", 4)), int(g.get("timeout", 1800)),
+                        [t.instance_id for t in todo], bool(g.get("modal", False)))
+        rep = report_path(cwd, "gold", run_id)
+        if not rep.exists():
+            print(f"harness produced no report (exit {r.returncode}):\n{(r.stderr or r.stdout)[-2000:]}")
+            return 1
+        status = parse_report(rep)
+        for t in todo:
+            st = status.get(t.instance_id, {"resolved": False, "status": "missing"})
+            gold[t.instance_id] = {**st, **instance_tests(cwd, run_id, "gold", t.instance_id), "difficulty": t.difficulty,
+                                   "harness_run_id": run_id, "dataset": cfg["tasks"]["dataset"],
+                                   "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        GOLD_FILE.write_text(json.dumps(dict(sorted(gold.items())), indent=2) + "\n", encoding="utf-8")
+    bad = [t for t in tasks if not gold.get(t.instance_id, {}).get("resolved")]
+    for t in tasks:
+        v = gold[t.instance_id]
+        mark = "ok  " if v.get("resolved") else "FAIL"
+        extra = "" if v.get("resolved") else " " + "; ".join(f"{k}: {', '.join(x.split('::')[-1] for x in xs)}" for k, xs in v.get("failing", {}).items())
+        print(f"{mark} {t.instance_id:45s} {v['status']}{extra}")
+    print(f"gold resolves {len(tasks) - len(bad)}/{len(tasks)}")
+    return 2 if bad else 0
+
+
 def cmd_status(cfg: dict) -> int:
     specs = build_matrix(cfg, select_tasks(cfg))
     prices = {m["id"]: m.get("prices") or {} for m in cfg["models"]}
@@ -345,7 +417,7 @@ def cmd_status(cfg: dict) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["run", "grade", "status"])
+    ap.add_argument("command", choices=["run", "grade", "status", "validate"])
     ap.add_argument("--config", type=Path, required=True)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--regrade", action="store_true")
@@ -358,6 +430,8 @@ def main() -> int:
         return cmd_run(cfg, a.dry_run)
     if a.command == "grade":
         return cmd_grade(cfg, a.regrade)
+    if a.command == "validate":
+        return cmd_validate(cfg, a.regrade)
     return cmd_status(cfg)
 
 

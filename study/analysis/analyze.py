@@ -375,18 +375,29 @@ def main() -> None:
     ap.add_argument("--sample", type=Path, default=STUDY / "config" / "sample.json")
     ap.add_argument("--manifest", type=Path, default=STUDY / "personas" / "manifest.json")
     ap.add_argument("--out", type=Path, default=STUDY / "analysis" / "out")
+    ap.add_argument("--subset", default="primary", choices=["primary", "pilot", "pilot_small"],
+                    help="analyse only the tasks currently in this part of sample.json")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     sample = json.loads(a.sample.read_text(encoding="utf-8"))
     manifest = json.loads(a.manifest.read_text(encoding="utf-8"))
 
     df = load_runs(a.runs, sample, manifest)
+    # Only the tasks now in the sample: runs on tasks replaced after gold validation stay on disk but don't count.
+    keep = {r["instance_id"] for r in sample["primary"]} if a.subset == "primary" else set(sample[a.subset])
+    dropped = df[~df["task_id"].isin(keep)]
+    df = df[df["task_id"].isin(keep)].reset_index(drop=True)
+    if df.empty:
+        raise SystemExit(f"No runs on the {a.subset} tasks under {a.runs}")
     df.drop(columns=["run_dir"]).to_csv(a.out / "runs.csv", index=False)
     per_task_tokens(df).to_csv(a.out / "per_task_tokens.csv", index=False)
 
     parts = ["# Persona study: results summary\n",
              f"Generated from {a.runs} ({len(df)} runs). Persona prompt tokens ({manifest.get('tokenizer')}): "
              + ", ".join(f"{c}={e.get('tokens')}" for c, e in manifest["conditions"].items()) + ".\n"]
+    parts.append(f"Tasks: the {a.subset} subset of sample.json ({df['task_id'].nunique()} with runs)."
+                 + (f" Left out: {len(dropped)} run(s) on {dropped['task_id'].nunique()} task(s) outside it "
+                    f"({', '.join(sorted(dropped['task_id'].unique()))})." if len(dropped) else "") + "\n")
     ungraded = int(df["resolved"].isna().sum())
     if ungraded:
         parts.append(f"**{ungraded} run(s) not graded yet** (run `python study/run.py grade`); they are left out of resolved-rate statistics.\n")

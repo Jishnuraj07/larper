@@ -29,11 +29,12 @@ def write_predictions(path: Path, name: str, patches: dict[str, str]) -> None:
             f.write(json.dumps({"instance_id": iid, "model_name_or_path": name, "model_patch": patch}) + "\n")
 
 
-def run_harness(predictions: Path, run_id: str, dataset: str, cwd: Path, max_workers: int, timeout: int,
+def run_harness(predictions: Path | str, run_id: str, dataset: str, cwd: Path, max_workers: int, timeout: int,
                 instance_ids: list[str], modal: bool = False) -> subprocess.CompletedProcess:
     """The official harness, as the handoff specifies it. Logs go to <cwd>/logs/run_evaluation/<run_id>/."""
     cmd = [sys.executable, "-m", "swebench.harness.run_evaluation",
-           "--dataset_name", dataset, "--predictions_path", str(predictions.resolve()),
+           "--dataset_name", dataset,
+           "--predictions_path", predictions if predictions == "gold" else str(Path(predictions).resolve()),
            "--max_workers", str(max_workers), "--run_id", run_id, "--timeout", str(timeout),
            "--report_dir", str(cwd.resolve()), "--instance_ids", *instance_ids]
     if modal:
@@ -59,6 +60,17 @@ def parse_report(path: Path) -> dict[str, dict]:
         if iid in out:
             out[iid]["infra_failure"] = True
     return out
+
+
+def instance_tests(cwd: Path, run_id: str, name: str, iid: str) -> dict:
+    """Per-test outcome for one instance, from the harness's instance log: the failing tests by group."""
+    path = cwd / "logs" / "run_evaluation" / run_id / name.replace("/", "__") / iid / "report.json"
+    if not path.exists():
+        return {}
+    rep = json.loads(path.read_text(encoding="utf-8")).get(iid, {})
+    tests = rep.get("tests_status", {})
+    return {"patch_applied": rep.get("patch_successfully_applied"),
+            "failing": {k: v.get("failure", []) for k, v in tests.items() if v.get("failure")}}
 
 
 GRADERS = {"swebench"}

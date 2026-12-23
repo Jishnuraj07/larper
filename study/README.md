@@ -48,6 +48,14 @@ python study/scripts/check_personas.py
 
 **2. The sample** is already drawn (`config/sample.json`, seed 20261221): 58 / 79 / 13 tasks across `<15 min fix` / `15 min - 1 hour` / `1-4 hours`, proportional to the dataset, with the 3 tasks over 4 hours left out. The pilot is a stratified 30 (11 / 16 / 3) drawn from it, and the small pilot a stratified 10 (4 / 5 / 1) drawn from the pilot. `scripts/sample_tasks.py` redraws all three.
 
+**2a. Validate the tasks before running any of them.** Some tasks can't be resolved in a given environment, for example when a required test fetches a live HTTPS site. Those would count as failures for every persona. `validate` grades each task's gold patch with the official harness (Docker only, no API calls) and records the result in `config/gold_validation.json`. `replace_tasks.py` then swaps each failed task for the next task of the same difficulty band, in a seeded order (sample seed + 100) of the tasks outside the primary sample. The swap is made in primary, pilot and pilot_small alike, so the subsets stay nested and the band counts don't change. Each swap is logged in `sample.json` under `replacements`. Repeat until `validate` exits 0:
+```sh
+python study/run.py validate --config study/config/pilot_small.yaml   # exit 2: some gold patches fail
+python study/scripts/replace_tasks.py
+python study/run.py validate --config study/config/pilot_small.yaml
+```
+`run` warns about any task that isn't validated, or whose gold patch fails.
+
 **2b. Small pilot first** (`config/pilot_small.yaml`: 10 tasks × 5 personas, $8 cap), to measure the real cost per run before committing the budget to the full pilot. Its runs land in the same folders, so the full pilot skips them afterwards.
 
 **3. Pilot.** In `config/pilot.yaml`, fill in the model id and the four prices (USD per million tokens). The runner refuses to start without them, because the spend cap depends on them. Then:
@@ -81,12 +89,12 @@ This writes `runs.csv`, `per_task_tokens.csv`, `summary.md`, and per model: reso
 2. It commits the image's starting tree as a hidden *baseline* commit. HEAD, the index and the agent's view are unchanged.
 3. It calls `larper run --exec docker:<container>`. File tools edit the mounted copy, and `shell` and `run_tests` run inside the container.
 4. The patch is the diff against the baseline. Build artifacts already in the image, Python caches, and binary files are left out, so the patch applies cleanly in the grader.
-5. The run stops when the builder finishes, after **40 tool calls** (`step_cap`), at the wall-clock limit, or on an error.
+5. The run stops when the builder finishes, after `max_steps` tool calls (`step_cap`: 100 for pilot, primary and replication; 40 for `pilot_small` and `e2e`), at the wall-clock limit, or on an error.
 
 `stop_reason` is one of these:
 - `finished`: ended with a non-empty patch.
 - `gave_up`: ended before the cap with an empty patch.
-- `step_cap`: hit the 40-tool-call cap.
+- `step_cap`: hit the tool-call cap (`max_steps`).
 - `error`: an API or harness error, or the wall-clock limit (`stop_detail` says which). These are left out of the statistics.
 
 ## Recorded deviations and decisions
@@ -95,6 +103,9 @@ This writes `runs.csv`, `per_task_tokens.csv`, `summary.md`, and per model: reso
 - **Dataset name:** loading and grading use `SWE-bench/SWE-bench_Verified`, because SWE-bench harness 5.x needs its `image` column. It has the same 500 tasks, base commits, issues and difficulty labels as `princeton-nlp/SWE-bench_Verified`. Two tasks (`astropy__astropy-7606`, `django__django-10097`) drop a few pass-to-pass tests from grading.
 - **Builder prompt:** it opens with "You are a coding agent." and the persona is one block at the end. The themes keep their "at most one short line per reply" limit.
 - **Fixed prompt values:** the date (2026-12-21, in the manifest), root (`/testbed`), platform (`linux`) and shell (`bash`) are fixed, so the prompt is byte-identical across tasks. `run_start` logs its hash and offline token count.
+- **Gold-patch validation and replacement:** sampled tasks whose gold patch doesn't resolve in this environment are replaced by a seeded rule (step 2a), logged under `replacements` in `sample.json`. So far: `psf__requests-1766` (its `test_mixed_case_scheme_acceptable` fetches a live HTTPS site, and the bundled 2013 CA certificates fail to verify it) was replaced by `sympy__sympy-17655`. Its 5 end-to-end runs (`config/e2e.yaml`) stay on disk but are outside every matrix.
+- **SWE-bench image commit:** the images add a commit of their own on top of the task's base commit. The workspace accepts it when the base commit is underneath, and records `image_head` and `image_changed_files` (0 so far) in `workspace.json`.
+- **Tool-call cap raised from 40 to 100** (2026-12-23, after `pilot_small`): at 40, 29 of 50 small-pilot runs hit the cap (5–6 per persona). Finished runs resolved 16 of 21, capped runs 6 of 29, and all 13 empty patches came from capped runs. So the cap, not the persona, drove the outcome. The 40-cap runs stay in `runs/` as pilot data only. The 100-cap configs write to `runs_cap100/`, and the runner refuses to reuse a finished run whose `run_start` cap differs from the config. To analyse them, pass `--runs study/runs_cap100`.
 - **Task text:** the issue goes inside `config/task_template.md` (identical for every condition). Hints are never included.
 - **Sampling settings:** temperature is the provider default (thinking is on for DeepSeek, which fixes sampling). Effort is `high`, larper's default.
 - **Token counts:** input, cached input, cache writes and output are logged separately, per model call and per run.

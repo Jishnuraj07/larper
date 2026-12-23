@@ -77,8 +77,18 @@ class DockerWorkspace:
         head = self.exec("git -c safe.directory='*' rev-parse HEAD")
         if head.returncode != 0:
             raise WorkspaceError(f"no git repo at {self.task.workdir}: {head.stderr.strip()}")
-        if head.stdout.strip() != self.task.base_commit:
-            raise WorkspaceError(f"image HEAD {head.stdout.strip()[:12]} is not the task's base commit {self.task.base_commit[:12]}")
+        self.image_head = head.stdout.strip()
+        self.image_changed_files = 0
+        if self.image_head != self.task.base_commit:
+            # SWE-bench images may add their own commit on top of the base commit. The grader starts
+            # from the same image, so that is fine as long as the base commit is underneath it.
+            # Any files that commit changes are recorded, so they can be reported.
+            base = self.task.base_commit
+            anc = self.exec(f"git -c safe.directory='*' merge-base --is-ancestor {base} HEAD")
+            if anc.returncode != 0:
+                raise WorkspaceError(f"image HEAD {self.image_head[:12]} does not contain the task's base commit {base[:12]}")
+            diff = self.exec(f"git -c safe.directory='*' diff --name-only {base} HEAD")
+            self.image_changed_files = len([l for l in diff.stdout.splitlines() if l.strip()])
         r = self.exec(
             "set -e; g() { git -c safe.directory='*' -c user.name=study -c user.email=study@localhost \"$@\"; }; "
             "export GIT_INDEX_FILE=$(mktemp); g read-tree HEAD; g add -A; "
@@ -91,7 +101,8 @@ class DockerWorkspace:
     def describe(self) -> dict:
         return {"container": self.name, "image": self.task.image, "workdir": self.task.workdir,
                 "host_repo": str(self.host / "repo"), "base_commit": self.task.base_commit,
-                "baseline_commit": self.baseline, "network": self.network}
+                "baseline_commit": self.baseline, "image_head": self.image_head,
+                "image_changed_files": self.image_changed_files, "network": self.network}
 
     def __exit__(self, *exc) -> None:
         _docker("rm", "-f", self.name, check=False)

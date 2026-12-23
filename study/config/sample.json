@@ -43,7 +43,7 @@
       "difficulty": "<15 min fix"
     },
     {
-      "instance_id": "psf__requests-1766",
+      "instance_id": "sympy__sympy-17655",
       "difficulty": "<15 min fix"
     },
     {
@@ -635,7 +635,7 @@
     "django__django-13363",
     "matplotlib__matplotlib-25122",
     "sympy__sympy-17139",
-    "psf__requests-1766",
+    "sympy__sympy-17655",
     "django__django-12209",
     "scikit-learn__scikit-learn-14496",
     "django__django-15368",
@@ -661,7 +661,7 @@
   ],
   "pilot_small": [
     "sympy__sympy-17139",
-    "psf__requests-1766",
+    "sympy__sympy-17655",
     "scikit-learn__scikit-learn-14496",
     "django__django-12209",
     "django__django-12663",
@@ -670,5 +670,14 @@
     "django__django-11848",
     "matplotlib__matplotlib-24870",
     "sympy__sympy-12489"
+  ],
+  "replacements": [
+    {
+      "out": "psf__requests-1766",
+      "in": "sympy__sympy-17655",
+      "band": "<15 min fix",
+      "reason": "gold patch unresolved here (PASS_TO_PASS: test_requests.py::RequestsTestCase::test_mixed_case_scheme_acceptable)",
+      "validated_by": "gold__e2e__20261223T135001"
+    }
   ]
 }

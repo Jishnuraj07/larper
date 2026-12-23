@@ -117,3 +117,51 @@ def tasks_by_id(loader: str, **kwargs) -> dict[str, Task]:
 
 def task_to_dict(t: Task) -> dict:
     return asdict(t)
+
+
+#: Offset from the sample seed for the order in which reserve tasks replace failed ones.
+RESERVE_SEED_OFFSET = 100
+
+
+def reserve_order(tasks: list[Task], sample: dict) -> dict[str, list[str]]:
+    """Per band, the tasks outside the primary sample in a fixed seeded order: the replacement queue.
+
+    Built from the original sample, so it doesn't change as replacements are made."""
+    taken = {r["instance_id"] for r in sample["primary"]} | {r["out"] for r in sample.get("replacements", [])}
+    taken -= {r["in"] for r in sample.get("replacements", [])}
+    rng = random.Random(sample["seed"] + RESERVE_SEED_OFFSET)
+    order = {}
+    for b in sample["bands"]:
+        pool = sorted(t.instance_id for t in tasks if t.difficulty == b and t.instance_id not in taken)
+        rng.shuffle(pool)
+        order[b] = pool
+    return order
+
+
+def replace_failed(sample: dict, tasks: list[Task], gold: dict) -> list[dict]:
+    """Swap every sampled task whose gold patch fails here for the next unused reserve task of its band.
+
+    The swap is made at the same position in primary, pilot and pilot_small, so the subsets stay
+    nested and every band keeps its count. A replacement that later fails gold validation is
+    itself replaced by the next reserve. Each swap is appended to sample["replacements"]."""
+    order = reserve_order(tasks, sample)
+    used = {r["in"] for r in sample.get("replacements", [])} | {r["out"] for r in sample.get("replacements", [])}
+    made = []
+    for row in sample["primary"]:
+        iid, band = row["instance_id"], row["difficulty"]
+        g = gold.get(iid)
+        if g is None or g.get("resolved"):
+            continue
+        new = next((c for c in order[band] if c not in used and gold.get(c, {}).get("resolved", True)), None)
+        if new is None:
+            raise SystemExit(f"no reserve task left in band {band!r} to replace {iid}")
+        used |= {iid, new}
+        row["instance_id"] = new
+        for sub in ("pilot", "pilot_small"):
+            sample[sub] = [new if x == iid else x for x in sample[sub]]
+        failing = "; ".join(f"{k}: {', '.join(v)}" for k, v in g.get("failing", {}).items())
+        rep = {"out": iid, "in": new, "band": band, "reason": f"gold patch {g.get('status')} here" + (f" ({failing})" if failing else ""),
+               "validated_by": g.get("harness_run_id")}
+        sample.setdefault("replacements", []).append(rep)
+        made.append(rep)
+    return made
