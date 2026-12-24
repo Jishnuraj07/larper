@@ -9,3 +9,4 @@ tests/runs/
 tests/work/
 grading/
 tests/analysis-*/
+paper/*.pdf
