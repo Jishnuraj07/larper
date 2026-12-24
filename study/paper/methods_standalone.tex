@@ -1,0 +1,10 @@
+% Compile the Methods draft on its own: pdflatex methods_standalone && bibtex methods_standalone && pdflatex x2
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,booktabs,tabularx,url}
+\usepackage[hidelinks]{hyperref}
+\begin{document}
+\input{methods}
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

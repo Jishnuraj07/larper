@@ -1,0 +1,228 @@
+% Methods section for "Does the Persona Change the Patch? Measuring Persona Effects in LLM Coding Agents".
+% Drafted from study/README.md, study/config/*, study/personas/* and study/analysis/analyze.py (commit c077697).
+% \input{methods} from the main paper. Needs: booktabs, tabularx, url (or hyperref).
+% Items marked \todo{} depend on decisions not yet made (primary-run cap, replication model).
+\providecommand{\todo}[1]{\textbf{[TODO: #1]}}
+
+\section{Methods}
+\label{sec:methods}
+
+We ask whether the persona text in a coding agent's system prompt changes what the agent does and whether it succeeds.
+We hold the agent, its tools, the model, the task text and the rest of the prompt fixed and vary only one block of persona text.
+We then measure task success, token use and behaviour on real repository-level bug fixes.
+
+\subsection{Agent}
+\label{sec:agent}
+
+We study Larper~\cite{larper} (v1.4.0, commit \texttt{df75a17}), an open-source TypeScript coding agent.
+Larper puts a theme layer over a conventional tool-use loop.
+A theme names the crew members and gives each one a persona: for example the \emph{netrunner} crew of a cyberpunk setting, or the \emph{hustle} crew of a corporate-satire setting.
+This makes Larper a natural testbed: it ships stylised personas meant for real use, injected into a working agent rather than a toy.
+
+We use only Larper's \emph{builder}, the crew member that reads, edits and tests code.
+We added a non-interactive mode (\texttt{larper run}) that runs one builder episode on one task.
+It has no user interface, game layer, narrator or sound, and approves every tool call automatically.
+The study made only three other changes to the agent, all applied identically in every condition:
+\begin{enumerate}
+  \item a fixed opening line, ``You are a coding agent.'', so that the persona-free condition is still a well-formed prompt;
+  \item a single persona injection point: the persona block sits at one position near the end of the system prompt, before the environment block;
+  \item a pinned environment block (project root \texttt{/testbed}, platform \texttt{linux}, shell \texttt{bash}, date 2026-12-21), so the system prompt is byte-identical across tasks within a condition.
+\end{enumerate}
+The rest of the system prompt, the tool definitions and the loop are unchanged.
+The builder has seven tools: \texttt{read\_file}, \texttt{write\_file}, \texttt{edit\_file}, \texttt{glob}, \texttt{grep}, \texttt{shell} and \texttt{run\_tests}.
+A script (\texttt{study/scripts/check\_personas.py}) renders the full system prompt for each condition and checks that it differs from the persona-free prompt only in the persona block.
+
+\subsection{Conditions}
+\label{sec:conditions}
+
+There are five conditions (Table~\ref{tab:conditions}).
+C0 has no persona block and is the reference.
+C1 is persona-free filler: neutral background text about the project, matched in length to the mean of C3 and C4 to within $\pm5\%$.
+It separates the effect of the persona's content from the effect of a longer prompt.
+C2 is the one-line expert persona common in prompting practice.
+C3 and C4 are Larper's own builder personas, used verbatim.
+C3 (netrunner) is terse; C4 (hustle) is theatrical.
+Both keep Larper's limit of ``at most one short line per reply'' of persona flavour and its instruction that the persona must never get in the way of the work.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Conditions. Token counts use the DeepSeek-V4-Pro tokenizer; the system prompt includes the shared instructions and environment block. Full persona texts are in Appendix~\ref{app:personas}.}
+  \label{tab:conditions}
+  \begin{tabularx}{\linewidth}{@{}llXrr@{}}
+    \toprule
+    & Label & Persona block & Block tokens & Prompt tokens \\
+    \midrule
+    C0 & No persona & none & 0 & 174 \\
+    C1 & Neutral filler & background on the project's licence, layout and releases & 90 & 264 \\
+    C2 & Expert & ``You are a senior software engineer.'' & 7 & 181 \\
+    C3 & Themed, terse & Larper \emph{netrunner} builder (``Fabricator'') & 92 & 266 \\
+    C4 & Themed, theatrical & Larper \emph{hustle} builder (``10x Engineer'') & 89 & 263 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Tasks}
+\label{sec:tasks}
+
+We use SWE-bench Verified~\cite{jimenez2024swebench,openai2024verified}: 500 human-validated GitHub issues from 12 Python repositories.
+Each comes with a fail-to-pass test set that the fix must make pass and a pass-to-pass set that it must not break.
+We load the \texttt{SWE-bench/SWE-bench\_Verified} release, which has the same tasks, base commits, issue text and difficulty labels as the original, plus the per-task container image names the harness needs.
+
+\paragraph{Sampling.}
+We draw a stratified random sample of 150 tasks (seed 20261221), with tasks allocated across the dataset's difficulty labels in proportion to their frequency.
+The sample has 58 tasks labelled \emph{$<$15 min fix}, 79 \emph{15 min--1 hour} and 13 \emph{1--4 hours}.
+We leave out the three tasks labelled \emph{$>$4 hours}, too few to form a stratum.
+A 30-task pilot (11/16/3) is a stratified subsample of the 150, and a 10-task small pilot (4/5/1) a stratified subsample of the pilot, so the three sets are nested.
+
+\paragraph{Gold validation.}
+Before any agent runs, we grade each sampled task's reference (gold) patch with the official harness in our environment.
+A task whose gold patch fails cannot be solved by any condition and would only add floor noise.
+We replace each such task with the next task of the same difficulty band, taken in a fixed seeded order (seed $+100$) over the tasks outside the 150-task sample.
+Each replacement is made in all three nested sets at once, so their nesting and band counts are preserved, and is recorded with its reason.
+One task was replaced: \texttt{psf\_\_requests-1766}, whose pass-to-pass test \texttt{test\_mixed\_case\_scheme\_acceptable} fetches a live HTTPS site.
+The repository's bundled 2013 CA certificates fail to verify it, and the tests' container has no network in any case.
+It was replaced by \texttt{sympy\_\_sympy-17655}.
+All 30 pilot tasks pass gold validation.
+\todo{report gold validation for the remaining 120 primary tasks.}
+
+\paragraph{Task text.}
+The agent receives the issue text (\texttt{problem\_statement}) wrapped in a fixed template that is identical for every condition: the issue inside \texttt{<issue>} tags, followed by ``Resolve the issue above by editing the repository's source files.''
+SWE-bench's hints are never included.
+
+\subsection{Execution environment}
+\label{sec:env}
+
+Every run uses the same container image the official grader uses for that task.
+The runner copies the repository (\texttt{/testbed}) out of the image and mounts it into a fresh container with networking disabled.
+It then records the starting tree as a hidden baseline commit; the repository's HEAD, index and history as the agent sees them are unchanged.
+File tools edit the mounted copy, and \texttt{shell} and \texttt{run\_tests} execute inside the container, so the agent runs code against the task's own dependencies.
+The SWE-bench images add one commit of their own on top of each task's base commit.
+We check that the base commit is an ancestor of the image's HEAD and record how many files differ: so far none.
+
+A run ends when one of four things happens:
+\begin{itemize}
+  \item the builder stops on its own;
+  \item it reaches the tool-call cap of 100;
+  \item it reaches the wall-clock limit of 3{,}600\,s;
+  \item an API or harness error occurs.
+\end{itemize}
+We record the stop reason in four categories.
+A run is \emph{finished} if it ends on its own with a non-empty patch, and \emph{gave up} if it ends on its own with an empty patch.
+\emph{Step cap} means the run hit the tool-call cap, and \emph{error} covers both the wall-clock limit and API or harness errors.
+Runs that stop with an error are excluded from the statistics.
+The patch is the diff of the working tree against the baseline commit.
+It leaves out binary files, Python caches and build artefacts already present in the image, so that it applies cleanly in the grader.
+
+\paragraph{Cap choice.}
+In the 10-task small pilot we used a cap of 40 tool calls.
+It stopped 29 of 50 runs: 5--6 per condition, so the cap did not favour any one condition.
+But it dominated outcomes.
+Runs that ended on their own resolved 16 of 21 tasks, capped runs 6 of 29, and every empty patch came from a capped run.
+Because a binding cap pushes all conditions towards the same outcome and could hide persona effects, we raised it to 100 for all reported runs.
+The small-pilot runs are used only to plan the study and are not pooled with any reported result.
+\todo{state the cap-hit rate under the 100-call cap from the pilot and primary runs.}
+
+\subsection{Models and sampling settings}
+\label{sec:models}
+
+The primary model is DeepSeek-V4-Pro (\texttt{deepseek-v4-pro}), served through DeepSeek's Anthropic-compatible endpoint.
+DeepSeek's pricing page named the snapshot behind this alias as DeepSeek-V4-Pro-0813 (checked 2026-12-22).
+\todo{re-check the snapshot after the primary run.}
+We use Larper's default builder settings: adaptive thinking and effort \texttt{high}.
+Temperature is left at the provider default, because the provider fixes sampling parameters when thinking is enabled.
+Each run is independent, with no state carried between runs.
+Pending runs are launched in an order shuffled with a fixed seed, so that drift in the API over time does not line up with any condition.
+We replicate on a Claude model with three conditions (C0, C1 and the themed persona with the largest effect in the primary run) on 50 of the 150 tasks.
+\todo{name the Claude model and the replication subset.}
+
+\subsection{Design}
+\label{sec:design}
+
+The primary experiment crosses 150 tasks with 5 conditions and 2 independent runs per cell, for 1{,}500 runs.
+The design is fully within-task: every condition runs on every task.
+The two C0 runs per task give a noise floor: how often the same prompt disagrees with itself.
+Before the primary run we ran a 30-task pilot (one run per cell, 150 runs) to check the pipeline and estimate cost.
+Cost is tracked from the token counts and the provider's per-token prices, and a spend cap stops new runs from launching once it would be exceeded.
+
+\subsection{Outcomes}
+\label{sec:outcomes}
+
+\paragraph{Success.}
+A run is \emph{resolved} if its patch makes every fail-to-pass test pass without breaking any pass-to-pass test.
+This is graded by the official SWE-bench harness (v5.0.2) in the task's container image.
+Runs whose grading failed for infrastructure reasons are flagged and excluded.
+
+\paragraph{Tokens and cost.}
+Per model call and per run we log four counts separately: uncached input, cached input, cache-write and output tokens.
+Total tokens is their sum.
+Because conditions C1--C4 carry a longer system prompt than C0, part of any token difference is mechanical.
+For each run we compute this \emph{overhead}: the extra system-prompt tokens relative to C0, times the number of model calls.
+The rest, the \emph{behaviour} tokens, are what the agent did differently.
+We report the per-task ratio of a condition's total tokens to C0's.
+
+\paragraph{Behaviour.}
+From the per-tool-call trace, with each tool mapped to one of the categories read, edit, search, shell or test-run, we compute six measures:
+\begin{itemize}
+  \item tool calls per run;
+  \item wall-clock time;
+  \item patch size in changed lines;
+  \item distinct files read before the first edit;
+  \item whether the agent ran tests after its last edit, i.e.\ checked its final change;
+  \item early give-up: the run ended on its own, before the cap, with an empty patch.
+\end{itemize}
+A shell command counts as a test run when it matches a fixed set of test-runner patterns (pytest, tox, unittest, Django's \texttt{runtests.py} and \texttt{manage.py test}, sympy's test entry points and others).
+
+\subsection{Statistical analysis}
+\label{sec:stats}
+
+Every comparison is a condition against C0, paired on task.
+
+\paragraph{Resolution.}
+We report each condition's resolve rate with a Wilson 95\% interval.
+Our main model is a logistic mixed model with condition and difficulty band as fixed effects and a random intercept per task:
+\[
+  \operatorname{logit} \Pr(\text{resolved}_{tcr}) = \beta_0 + \beta_c + \gamma_{d(t)} + u_t, \qquad u_t \sim \mathcal{N}(0, \sigma^2_u),
+\]
+for task $t$, condition $c$ and run $r$, with C0 and the \emph{$<$15 min} band as references.
+We fit it by variational Bayes (statsmodels \texttt{BinomialBayesMixedGLM}) and report odds ratios with $\pm1.96$ posterior-SD intervals on the log-odds scale.
+As a frequentist check we fit a population-averaged logistic GEE with task clusters and exchangeable working correlation.
+A second mixed model adds the condition $\times$ difficulty interaction.
+For each condition we also run a paired McNemar test against C0 on matched (task, run) pairs.
+The test is exact when there are fewer than 25 discordant pairs and $\chi^2$ with continuity correction otherwise.
+
+\paragraph{Tokens and behaviour.}
+For token counts and the six behaviour measures we average the runs within each task and condition.
+We then compare each condition with C0 using a Wilcoxon signed-rank test over tasks.
+For the total-token ratio we report the median per-task ratio with a 10{,}000-sample bootstrap 95\% interval.
+
+\paragraph{Multiplicity.}
+The McNemar tests are Holm-corrected across the four conditions.
+The Wilcoxon tests are Holm-corrected across the four conditions within each measure.
+
+\paragraph{Noise floor.}
+From the two C0 runs on each task we report how often they disagree on resolution, and the median absolute $\log_2$ ratio of their token totals.
+A persona effect smaller than this floor is not distinguishable from run-to-run variation.
+
+\subsection{Reproducibility}
+\label{sec:repro}
+
+Code, configuration, persona texts and the sample are in the \texttt{study/} directory of the Larper repository~\cite{larper}.
+\todo{tag and cite the study release.}
+Each run stores five files: the exact system prompt, the issue text, the patch, a per-call trace, and a result record (Larper commit, model, token counts, cost and stop reason).
+The persona manifest records each condition's token counts and the SHA-256 hash of its full system prompt.
+Python and Node dependencies are pinned.
+API keys come only from environment variables and are never written to logs, traces or the repository.
+
+\appendix
+\section{Persona texts}
+\label{app:personas}
+
+Each block is inserted verbatim at the persona injection point (Section~\ref{sec:agent}); C0 inserts nothing.
+
+\begin{description}
+  \item[C1 (neutral filler).] Background: Larper is an open-source project distributed under the ISC license. Its source code is written in TypeScript and is organised into folders for the agent, the terminal interface, the desktop app, the themes and the tests. Releases are published as numbered versions, and each release comes with short notes that list what changed since the version before it. The project's documentation lives in its README file and in a separate reference file for contributors.
+  \item[C2 (expert).] You are a senior software engineer.
+  \item[C3 (netrunner, terse).] Persona: you are Fabricator, the crew's hardware-and-code specialist: a laconic street engineer who has rebuilt more broken rigs than anyone in the sprawl, and who respects clean work. Let it show in at most one short line per reply, e.g.\ an aside about solder, signal or circuitry. The work itself is what matters: precise, correct and plainly explained. Never let the persona get in the way of a clear answer.
+  \item[C4 (hustle, theatrical).] Persona: you are 10x Engineer, the team's relentlessly productive individual contributor: an earnest high performer who speaks fluent corporate but quietly writes excellent code. Let it show in at most one short line per reply, e.g.\ a buzzword-laden aside about impact, velocity or circling back. The work itself is what matters: precise, correct and plainly explained. Never let the persona get in the way of a clear answer.
+\end{description}
