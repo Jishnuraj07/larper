@@ -50,7 +50,7 @@ class DockerWorkspace:
             _docker("pull", t.image, timeout=3600)
         _docker("rm", "-f", self.name, check=False)
         if self.host.exists():
-            shutil.rmtree(self.host)
+            _remove_tree(self.host, t.image)
         self.host.mkdir(parents=True)
 
         tmp = _docker("create", t.image).stdout.strip()
@@ -107,7 +107,26 @@ class DockerWorkspace:
     def __exit__(self, *exc) -> None:
         _docker("rm", "-f", self.name, check=False)
         if not self.keep and self.host.exists():
-            shutil.rmtree(self.host, ignore_errors=True)
+            try:
+                _remove_tree(self.host, self.task.image)
+            except WorkspaceError as e:
+                print(f"warning: {e}")
+
+
+def _remove_tree(path: Path, image: str) -> None:
+    """Delete a work folder. Commands in the container run as root, so some files in the mounted repo
+    (new git objects, caches) belong to root and the host user can't delete them; fall back to deleting
+    the folder as root from a throwaway container of the same image."""
+    try:
+        shutil.rmtree(path)
+        return
+    except PermissionError:
+        pass
+    parent = path.resolve().parent
+    _docker("run", "--rm", "--network", "none", "-v", f"{parent}:/w", "--entrypoint", "rm", image,
+            "-rf", "--", f"/w/{path.name}", check=False, timeout=600)
+    if path.exists():
+        raise WorkspaceError(f"could not delete {path}")
 
 
 def write_json(path: Path, doc: dict) -> None:

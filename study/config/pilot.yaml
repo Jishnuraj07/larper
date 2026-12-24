@@ -23,7 +23,7 @@ max_steps: 100   # raised from 40 after pilot_small (29/50 runs capped)
 wall_clock_s: 3600
 effort: high                 # larper's default for the builder
 concurrency: 4
-spend_cap_usd: 8           # the account holds $10 in total
+spend_cap_usd: 55          # peak-rate accounting; about $27.50 billed off-peak. Balance $36.40 on 2026-12-24
 # Held back for each run in flight, so concurrent runs can't overshoot the cap by much.
 # Replaced by the mean cost of finished runs once there are some.
 est_cost_per_run_usd: 0.5
