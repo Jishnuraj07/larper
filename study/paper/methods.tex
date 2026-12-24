@@ -173,6 +173,20 @@ From the per-tool-call trace, with each tool mapped to one of the categories rea
 \end{itemize}
 A shell command counts as a test run when it matches a fixed set of test-runner patterns (pytest, tox, unittest, Django's \texttt{runtests.py} and \texttt{manage.py test}, sympy's test entry points and others).
 
+\paragraph{Persona leakage.}
+We also measure whether the persona surfaces in what the agent writes.
+For each themed persona and for the filler we compiled a vocabulary of distinctive terms from the persona text and its Larper theme (for example \emph{solder}, \emph{sprawl} and \emph{Fabricator} for C3; \emph{synergy}, \emph{circle back} and \emph{stakeholder} for C4).
+We left out words that occur in ordinary code, such as \emph{signal} or \emph{alignment}, and froze the vocabulary before the primary run.
+We count whole-word, case-insensitive matches in three sources:
+\begin{itemize}
+  \item the lines the final patch adds;
+  \item all text written through the edit and write tools, including scratch files and edits later undone;
+  \item the agent's visible replies.
+\end{itemize}
+Thinking text is not logged.
+The trace records reply text only from the primary run onwards.
+C0 runs give each vocabulary's base rate, and each persona is compared with C0 on the share of runs with at least one match (one-sided Fisher exact test).
+
 \subsection{Statistical analysis}
 \label{sec:stats}
 
@@ -190,6 +204,15 @@ As a frequentist check we fit a population-averaged logistic GEE with task clust
 A second mixed model adds the condition $\times$ difficulty interaction.
 For each condition we also run a paired McNemar test against C0 on matched (task, run) pairs.
 The test is exact when there are fewer than 25 discordant pairs and $\chi^2$ with continuity correction otherwise.
+
+\paragraph{Equivalence.}
+Failing to find a difference does not show that none exists, so we also test whether each persona is \emph{equivalent} to C0 in resolution.
+For each task we take the difference between the persona's and C0's resolve rate, averaged over runs.
+We then apply two one-sided $t$-tests (TOST) to the mean difference across tasks~\cite{schuirmann1987tost}.
+A persona counts as equivalent when the 90\% confidence interval of the mean difference lies within $\pm\delta$, with Holm correction across the four personas.
+We fixed $\delta = 0.10$ (ten percentage points) before the primary run, from the pilot's per-task differences.
+Resampling those differences gave a simulated power of about 0.93 at 150 tasks with one run per task, against about 0.66 for $\delta = 0.075$.
+We report, for each persona, the narrowest symmetric margin its interval supports.
 
 \paragraph{Tokens and behaviour.}
 For token counts and the six behaviour measures we average the runs within each task and condition.
@@ -209,7 +232,7 @@ A persona effect smaller than this floor is not distinguishable from run-to-run 
 
 Code, configuration, persona texts and the sample are in the \texttt{study/} directory of the Larper repository~\cite{larper}.
 \todo{tag and cite the study release.}
-Each run stores five files: the exact system prompt, the issue text, the patch, a per-call trace, and a result record (Larper commit, model, token counts, cost and stop reason).
+Each run stores five files: the exact system prompt, the issue text, the patch, a per-call trace (from the primary run onwards, including the reply text of each call), and a result record (Larper commit, model, token counts, cost and stop reason).
 The persona manifest records each condition's token counts and the SHA-256 hash of its full system prompt.
 Python and Node dependencies are pinned.
 API keys come only from environment variables and are never written to logs, traces or the repository.

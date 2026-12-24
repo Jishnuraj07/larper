@@ -131,6 +131,32 @@ So token differences between conditions reflect what the agent did, not the leng
 The pilot cost \$30.84 at peak-hour prices, a mean of \$0.21 per run.
 Every run fell in off-peak hours, so the amount actually billed was about half that.
 
+\subsection{Equivalence}
+\label{sec:res-equiv}
+
+With 30 tasks the pilot cannot show equivalence at the pre-specified margin of $\pm10$ points (Table~\ref{tab:res-equiv}).
+C2 and C3 had a mean per-task difference of exactly zero, and their 90\% intervals ($\pm8.2$ points) lie inside the margin.
+But the TOST $p$-value of 0.023 does not survive Holm correction (0.092).
+C1 and C4 differ from C0 by one task in either direction, and their intervals reach 13.3 points.
+The pilot nonetheless rules out large effects: no persona's interval extends beyond about 13 points.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Equivalence to C0 in resolution (pilot). Mean per-task difference in resolve rate with its 90\% CI; TOST against a margin of $\pm0.10$, Holm-corrected across personas.}
+  \label{tab:res-equiv}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Condition & Mean difference & 90\% CI & $p_\text{TOST}$ (Holm) & Narrowest margin \\
+    \midrule
+    C1 Neutral filler & $+0.033$ & $-0.066$ to $+0.133$ & 0.13 (0.26) & 0.133 \\
+    C2 Expert         & $0.000$  & $-0.082$ to $+0.082$ & 0.02 (0.09) & 0.082 \\
+    C3 Netrunner      & $0.000$  & $-0.082$ to $+0.082$ & 0.02 (0.09) & 0.082 \\
+    C4 Hustle         & $-0.033$ & $-0.133$ to $+0.066$ & 0.13 (0.26) & 0.133 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \subsection{Behaviour}
 \label{sec:res-behaviour}
 
@@ -163,6 +189,14 @@ Median patch size was smaller under C2 and C3 (17 lines against 22) and larger u
     \bottomrule
   \end{tabular}
 \end{table}
+
+\paragraph{Persona leakage.}
+No persona vocabulary appeared in anything the agent wrote to the repository.
+We found no matches in the added patch lines or in the text written by edit and write tools, about 300\,KB across the 150 runs, under any condition.
+A common code word (\emph{signal}) did match four times, confirming that the search reads this text.
+The personas stay out of the code.
+Whether they show up in the agent's prose cannot be measured from the pilot, whose traces did not yet record reply text.
+\todo{report reply-text leakage from the primary run.}
 
 \subsection{Effect of the tool-call cap}
 \label{sec:res-cap}
