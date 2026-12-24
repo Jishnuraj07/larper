@@ -1,10 +1,12 @@
-% Compile the Methods draft on its own: pdflatex methods_standalone && bibtex methods_standalone && pdflatex x2
+% Compile the Methods and Results drafts on their own: pdflatex methods_standalone && bibtex methods_standalone && pdflatex x2
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
-\usepackage{amsmath,booktabs,tabularx,url}
+\usepackage{amsmath,booktabs,tabularx,url,graphicx}
 \usepackage[hidelinks]{hyperref}
 \begin{document}
 \input{methods}
+\input{results}
+\input{appendix_personas}
 \bibliographystyle{plain}
 \bibliography{refs}
 \end{document}

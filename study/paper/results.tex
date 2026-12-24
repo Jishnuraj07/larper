@@ -1,0 +1,189 @@
+% Results section, pilot only: 30 tasks x 5 conditions x 1 run, DeepSeek-V4-Pro, 100-call cap.
+% Numbers from study/analysis/out/pilot (analyze.py --subset pilot, runs in runs_cap100/), commit a4a8140.
+% Replace with the primary-run results when they exist; keep the cap subsection (or move it to an appendix).
+% Needs: booktabs, graphicx. Figures in figures/.
+\providecommand{\todo}[1]{\textbf{[TODO: #1]}}
+
+\section{Results}
+\label{sec:results}
+
+\emph{These are pilot results: 30 tasks, one run per task and condition (150 runs).
+The pilot was designed to check the pipeline and estimate cost, not to test hypotheses, and it has little power to detect small effects (Section~\ref{sec:res-power}).}
+\todo{replace with the primary run (150 tasks $\times$ 5 conditions $\times$ 2 runs).}
+
+All 150 runs completed without API or harness errors and all were graded, so none were excluded.
+No run reached the 100-call cap.
+Runs used a median of 50.5 tool calls (90th percentile 68, maximum 90) and took 283\,s on average.
+
+\subsection{Task success}
+\label{sec:res-success}
+
+Resolve rates were nearly identical across conditions (Table~\ref{tab:res-success}, Figure~\ref{fig:res-resolved}).
+They ranged from 20 of 30 (C4) to 22 of 30 (C1), with C0, C2 and C3 at 21.
+The Wilson intervals overlap almost completely.
+Paired by task, each condition disagreed with C0 on only two or three tasks.
+None of the McNemar tests came close to significance: every exact $p$ was 1.0 before and after Holm correction.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Task success and stop reasons in the pilot (30 tasks, one run each). C0-only and persona-only count the tasks resolved by just one of the pair. Cost uses DeepSeek's peak-hour prices; all runs actually billed at the half-price off-peak rate.}
+  \label{tab:res-success}
+  \begin{tabular}{@{}lrrrrrrr@{}}
+    \toprule
+    & & & \multicolumn{2}{c}{vs.\ C0} & \multicolumn{2}{c}{Stop reason} & \\
+    \cmidrule(lr){4-5}\cmidrule(lr){6-7}
+    Condition & Resolved & 95\% CI & C0-only & persona-only & finished & gave up & Cost (\$) \\
+    \midrule
+    C0 No persona     & 21/30 (70\%) & 52--83 & --- & --- & 25 & 5 & 0.216 \\
+    C1 Neutral filler & 22/30 (73\%) & 56--86 & 1 & 2 & 28 & 2 & 0.217 \\
+    C2 Expert         & 21/30 (70\%) & 52--83 & 1 & 1 & 27 & 3 & 0.210 \\
+    C3 Netrunner      & 21/30 (70\%) & 52--83 & 1 & 1 & 28 & 2 & 0.183 \\
+    C4 Hustle         & 20/30 (67\%) & 49--81 & 2 & 1 & 28 & 2 & 0.203 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.7\linewidth]{figures/resolved_rate_deepseek-v4-pro.pdf}
+  \caption{Pilot resolve rate by condition with Wilson 95\% intervals (30 tasks, one run each).}
+  \label{fig:res-resolved}
+\end{figure}
+
+The models that account for task and difficulty agree (Table~\ref{tab:res-models}).
+In the logistic mixed model no condition's odds ratio against C0 excludes 1.
+The intervals are very wide (for C1, 0.50 to 11.4), because almost all of the variance is between tasks.
+The task random-intercept SD is 4.5 on the log-odds scale, against condition effects below 1.
+The GEE check gives the same picture with tighter intervals: odds ratios between 0.84 and 1.20, all with $p > 0.5$.
+Difficulty mattered more than condition.
+Tasks labelled \emph{15 min--1 hour} were resolved in 55\% of runs, against 85\% for \emph{$<$15 min}, giving a mixed-model odds ratio of 0.27 (0.10--0.70).
+The three \emph{1--4 hour} tasks were resolved in 14 of 15 runs, too few to read anything into.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Odds ratios for resolution against C0, adjusted for difficulty band. Mixed model: variational Bayes, $\pm1.96$ posterior SD. GEE: task-clustered, exchangeable correlation, Wald 95\% CI.}
+  \label{tab:res-models}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    & \multicolumn{2}{c}{Mixed model} & \multicolumn{2}{c}{GEE} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Condition & OR & 95\% interval & OR & 95\% CI \\
+    \midrule
+    C1 Neutral filler & 2.39 & 0.50--11.4 & 1.20 & 0.64--2.26 \\
+    C2 Expert         & 1.29 & 0.29--5.78 & 1.00 & 0.61--1.65 \\
+    C3 Netrunner      & 1.29 & 0.29--5.78 & 1.00 & 0.61--1.65 \\
+    C4 Hustle         & 0.72 & 0.17--3.04 & 0.84 & 0.46--1.52 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Most tasks do not discriminate.}
+Of the 30 tasks, 17 were resolved under all five conditions and 7 under none.
+Only 6 tasks split the conditions at all:
+\begin{itemize}
+  \item four were missed by exactly one condition;
+  \item one was resolved by three conditions;
+  \item one, \texttt{django\_\_django-12663}, was resolved only under C1.
+\end{itemize}
+No condition is consistently on the winning side of these splits.
+All seven unsolved tasks pass gold validation, so they are hard for this agent rather than broken.
+
+\subsection{Tokens and cost}
+\label{sec:res-tokens}
+
+Runs consumed a median of 1.5--2.1 million tokens (Table~\ref{tab:res-tokens}, Figure~\ref{fig:res-ratio}).
+96.6\% of all tokens were cached input, since each model call re-reads the growing conversation.
+Output was a median of 14--17 thousand tokens per run.
+C3 (netrunner) used the fewest tokens: its median per-task ratio to C0 was 0.78, about 22\% less.
+The bootstrap interval reaches 1.03, and the Wilcoxon test is not significant ($p = 0.11$, Holm 0.44).
+The other conditions' median ratios were within 4\% of 1.
+The persona block itself costs little.
+Its extra prompt tokens, times the number of model calls, came to a median of 4--5 thousand tokens per run for C1, C3 and C4, about 0.3\% of the total, and 312 for C2.
+So token differences between conditions reflect what the agent did, not the length of its prompt.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Total tokens per run against C0. Ratio: median over tasks of the condition's tokens divided by C0's, with a bootstrap 95\% CI. Overhead: extra system-prompt tokens times model calls (median per task). $p$: Wilcoxon signed-rank on per-task values, Holm-corrected across conditions in parentheses.}
+  \label{tab:res-tokens}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Condition & Median tokens & Ratio to C0 & 95\% CI & Overhead & $p$ (Holm) \\
+    \midrule
+    C0 No persona     & 1.73M & ---  & ---       & ---   & --- \\
+    C1 Neutral filler & 2.05M & 1.04 & 0.69--1.33 & 5{,}130 & 0.95 (1.00) \\
+    C2 Expert         & 1.72M & 0.99 & 0.76--1.21 & 312   & 0.97 (1.00) \\
+    C3 Netrunner      & 1.53M & 0.78 & 0.68--1.03 & 4{,}420 & 0.11 (0.44) \\
+    C4 Hustle         & 1.66M & 0.99 & 0.68--1.30 & 4{,}000 & 0.45 (1.00) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.7\linewidth]{figures/token_ratio_deepseek-v4-pro.pdf}
+  \caption{Per-task ratio of total tokens to C0, by condition (pilot).}
+  \label{fig:res-ratio}
+\end{figure}
+
+The pilot cost \$30.84 at peak-hour prices, a mean of \$0.21 per run.
+Every run fell in off-peak hours, so the amount actually billed was about half that.
+
+\subsection{Behaviour}
+\label{sec:res-behaviour}
+
+No behavioural measure differed significantly from C0 after Holm correction (Table~\ref{tab:res-behaviour}).
+Three uncorrected differences are worth testing in the primary run:
+\begin{itemize}
+  \item \textbf{Early give-up.} C0 ended with an empty patch before the cap on 5 of 30 tasks, against 2--3 for every persona condition ($p = 0.08$ for C1, C3 and C4; Holm 0.33). All 14 empty patches in the pilot came from early give-ups, and none of those runs resolved its task.
+  \item \textbf{Reading before editing.} Under C2 the agent read more distinct files before its first edit: 6.1 on average against 5.0 for C0 ($p = 0.05$, Holm 0.21).
+  \item \textbf{Checking the final change.} The share of runs that ran tests after their last edit was 77\% under C0 and C4, and 80--83\% under C1--C3. None of these differences was close to significant.
+\end{itemize}
+Patch size, tool calls and wall-clock time showed no consistent direction.
+Median patch size was smaller under C2 and C3 (17 lines against 22) and larger under C4 (24.5), but no difference was close to significant ($p \geq 0.22$).
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Behaviour per run (means over tasks). $p$: Wilcoxon signed-rank against C0 on per-task values; none survives Holm correction (smallest Holm-adjusted $p$ = 0.21).}
+  \label{tab:res-behaviour}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Measure & C0 & C1 & C2 & C3 & C4 \\
+    \midrule
+    Early give-up (share of tasks)      & 0.17 & 0.07 & 0.10 & 0.07 & 0.07 \\
+    Tests run after last edit (share)   & 0.77 & 0.80 & 0.83 & 0.83 & 0.77 \\
+    Files read before first edit        & 5.03 & 5.73 & 6.07 & 4.93 & 5.47 \\
+    Tool calls                          & 49.3 & 51.5 & 47.0 & 46.4 & 46.5 \\
+    Patch lines                         & 29.1 & 30.3 & 27.1 & 27.4 & 33.9 \\
+    Wall-clock time (s)                 & 283  & 308  & 262  & 276  & 284 \\
+    Output tokens (thousands)           & 17.3 & 18.1 & 16.2 & 15.3 & 17.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Effect of the tool-call cap}
+\label{sec:res-cap}
+
+The 10-task small pilot, run with a 40-call cap, shows how strongly a binding cap can shape the outcome.
+Under that cap 29 of 50 runs were stopped, and stopped runs resolved 6 of 29 tasks against 16 of 21 for runs that ended on their own.
+All 13 empty patches came from capped runs.
+Resolve rates then ranged from 3 to 7 of 10 across conditions, and C2 appeared to lead C0 by 7 to 4.
+That lead did not survive the higher cap.
+The 10 tasks are part of the 30-task pilot, and under the 100-call cap the same conditions resolved 5 to 7 of them: C0 6, C1 7, C2 7, C3 7 and C4 5.
+The 29 runs the 40-call cap had stopped behave differently when given room.
+Under the 100-call cap the same task and condition took a median of 63 calls, only 3 finished within 40, and 16 resolved their task.
+A cap low enough to bind can therefore create, or hide, apparent persona effects.
+
+\subsection{Power and the noise floor}
+\label{sec:res-power}
+
+With one run per cell there is no noise floor yet.
+That needs the primary run's two C0 runs per task.
+The pilot does show how hard small effects will be to detect.
+Because 24 of 30 tasks were solved by all conditions or by none, only about one task in ten produces a discordant pair for any given comparison.
+In the primary run (150 tasks, two runs per cell) that rate would give roughly 30 discordant pairs per comparison.
+An exact McNemar test at the Holm-corrected level for four comparisons ($\alpha = 0.0125$) would then need a split of at least 23 to 7, about 3:1, so only large effects would be detectable.
+\todo{replace with the primary run's noise floor and a power statement based on it.}
