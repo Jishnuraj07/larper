@@ -81,9 +81,10 @@ describe("headless run", () => {
     const s = setup("gave-up");
     const client = createScriptedClient({ builder: [{ stop_reason: "end_turn", content: [{ type: "text", text: "I can't fix this." }] }] }, 0);
     await main(args(s, "C0"), { client });
-    const { result, patch } = readRun(s.out);
+    const { result, patch, trace } = readRun(s.out);
     expect(patch).toBe("");
     expect(result).toMatchObject({ stop_reason: "gave_up", steps: 0, patch_lines: 0 });
+    expect(trace.find((l) => l.type === "model_call")).toMatchObject({ text: "I can't fix this." });
     const prompt = fs.readFileSync(path.join(s.out, "system_prompt.txt"), "utf8");
     expect(prompt).not.toContain("Persona:");
   });

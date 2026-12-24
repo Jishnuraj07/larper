@@ -28,6 +28,8 @@ from statsmodels.stats.contingency_tables import mcnemar  # noqa: E402
 from statsmodels.stats.multitest import multipletests  # noqa: E402
 from statsmodels.stats.proportion import proportion_confint  # noqa: E402
 
+import extras  # noqa: E402
+
 STUDY = Path(__file__).resolve().parents[1]
 BASE = "C0"
 BEHAVIOUR = ["ran_tests_after_last_edit", "files_read_before_first_edit", "early_give_up", "patch_lines", "tool_calls", "wall_clock_s"]
@@ -290,7 +292,8 @@ def md_table(df: pd.DataFrame, floatfmt: str = "{:.3g}") -> str:
     return head + "".join("| " + " | ".join(fmt(v) for v in row) + " |\n" for row in df.itertuples(index=False))
 
 
-def analyse_model(df: pd.DataFrame, model: str, out: Path, manifest: dict) -> str:
+def analyse_model(df: pd.DataFrame, model: str, out: Path, manifest: dict, runs_dir: Path | None = None,
+                  margin: float = 0.10, lexicon: dict | None = None) -> str:
     d_all = df[df["model"] == model]
     d = d_all[~d_all["excluded"]]
     graded = d[d["resolved"].notna()].copy()
@@ -366,7 +369,54 @@ def analyse_model(df: pd.DataFrame, model: str, out: Path, manifest: dict) -> st
     sec.append("\n### Noise floor (C0 run 0 vs run 1)\n")
     sec.append((f"Resolved disagreement rate: {nf['resolved_disagreement_rate']:.3f} over {nf['tasks']} tasks; "
                 f"median |log2 token ratio|: {nf['median_abs_log2_token_ratio']:.3f}.\n") if nf.get("available") else f"Not available: {nf['note']}.\n")
+    sec.extend(equivalence_section(graded, others, margin, out, model))
+    if runs_dir is not None and lexicon:
+        sec.extend(leakage_section(d, personas, runs_dir, lexicon, out, model))
     return "\n".join(sec)
+
+
+def equivalence_section(graded: pd.DataFrame, others: list[str], margin: float, out: Path, model: str) -> list[str]:
+    sec = [f"\n### Equivalence to C0 (TOST on per-task resolve-rate differences, margin +-{margin:.3f}, Holm across personas)\n"]
+    if not len(graded):
+        return sec + ["No graded runs yet.\n"]
+    eq = extras.equivalence_tests(graded, others, margin)
+    eq.to_csv(out / f"equivalence_{model}.csv", index=False)
+    sec.append("A persona is equivalent to C0 when the 90% CI of its mean per-task difference lies inside +-margin. "
+               "smallest_margin is the narrowest symmetric margin these data would support.\n\n")
+    sec.append(md_table(eq[["persona", "tasks", "mean_diff", "ci90_low", "ci90_high", "p_tost", "p_tost_holm", "equivalent", "smallest_margin"]]))
+    pw = extras.equivalence_power(graded, others, [0.05, 0.075, 0.10, 0.15], [30, 150, 300])
+    if len(pw):
+        pw.to_csv(out / f"equivalence_power_{model}.csv", index=False)
+        wide = pw.pivot_table(index=["tasks", "alpha"], columns="margin", values="power").reset_index()
+        wide.columns = [c if isinstance(c, str) else f"margin {c:g}" for c in wide.columns]
+        sec.append("\nSimulated power to show equivalence when the true difference is zero, resampling these per-task "
+                   "differences (one run per task, so conservative for two runs):\n\n")
+        sec.append(md_table(wide))
+    return sec
+
+
+def leakage_section(d: pd.DataFrame, personas: list[str], runs_dir: Path, lexicon: dict, out: Path, model: str) -> list[str]:
+    per_run, snippets = extras.leakage(d, runs_dir, lexicon)
+    per_run.to_csv(out / f"leakage_runs_{model}.csv", index=False)
+    snippets.to_csv(out / f"leakage_matches_{model}.csv", index=False)
+    summ = extras.leakage_summary(per_run, personas)
+    summ.to_csv(out / f"leakage_{model}.csv", index=False)
+    sec = ["\n### Persona leakage (vocabulary from config/persona_lexicon.json)\n",
+           "Runs with at least one hit, out of runs, per condition. p: Fisher exact, one-sided, the vocabulary's own persona vs C0. "
+           "Sources: patch = added patch lines; edits = text written by edit/write tools; replies = reply text (only when the trace records it).\n\n"]
+    if summ.empty:
+        return sec + ["n/a\n"]
+    cols = ["source", "vocab"] + [f"{p}" for p in personas] + (["p_vs_c0"] if "p_vs_c0" in summ else [])
+    show = summ.copy()
+    for p in personas:
+        show[p] = show[f"{p}_runs_hit"].astype(str) + "/" + show[f"{p}_runs"].astype(str)
+    sec.append(md_table(show[cols]))
+    if "replies" not in set(per_run["source"]):
+        sec.append("\nReply text is not in these traces, so leakage into the agent's prose isn't measured here.\n")
+    if len(snippets):
+        top = snippets.groupby(["vocab", "persona", "match"]).size().reset_index(name="n").sort_values("n", ascending=False).head(15)
+        sec.append("\nMost frequent matches:\n\n" + md_table(top))
+    return sec
 
 
 def main() -> None:
@@ -375,6 +425,8 @@ def main() -> None:
     ap.add_argument("--sample", type=Path, default=STUDY / "config" / "sample.json")
     ap.add_argument("--manifest", type=Path, default=STUDY / "personas" / "manifest.json")
     ap.add_argument("--out", type=Path, default=STUDY / "analysis" / "out")
+    ap.add_argument("--margin", type=float, default=0.10, help="equivalence margin on the resolve-rate difference")
+    ap.add_argument("--lexicon", type=Path, default=STUDY / "config" / "persona_lexicon.json")
     ap.add_argument("--subset", default="primary", choices=["primary", "pilot", "pilot_small"],
                     help="analyse only the tasks currently in this part of sample.json")
     a = ap.parse_args()
@@ -402,7 +454,8 @@ def main() -> None:
     if ungraded:
         parts.append(f"**{ungraded} run(s) not graded yet** (run `python study/run.py grade`); they are left out of resolved-rate statistics.\n")
     for model in sorted(df["model"].unique()):
-        parts.append(analyse_model(df, model, a.out, manifest))
+        lexicon = extras.load_lexicon(a.lexicon) if a.lexicon.exists() else None
+        parts.append(analyse_model(df, model, a.out, manifest, a.runs, a.margin, lexicon))
     (a.out / "summary.md").write_text("\n".join(parts), encoding="utf-8", newline="\n")
     print(f"wrote {a.out}")
 

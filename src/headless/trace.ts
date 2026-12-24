@@ -49,15 +49,21 @@ export interface Totals {
 /**
  * Writes trace.jsonl from the agent's events: one line per model call and per tool call.
  * `step` is the number of model calls so far, so a tool call carries the step of the call that asked for it.
+ * Each model_call line carries the reply text of that call, for measuring persona leakage into prose.
  */
 export class TraceWriter {
   readonly totals: Totals = { modelCalls: 0, toolCalls: 0, input: 0, cachedInput: 0, cacheWrite: 0, output: 0, modelVersion: null, errors: [] };
   private fd: number;
   private started = new Map<string, { at: number; input: unknown }>();
   private secrets = secretValues();
+  /** Visible reply text streamed since the last model call, logged with that call (thinking is not logged). */
+  private text = "";
 
   constructor(file: string, bus: Bus, private categories: Categories) {
     this.fd = fs.openSync(file, "w");
+    bus.on("text", (t) => {
+      this.text += t.delta;
+    });
     bus.on("model_call", (m) => {
       const t = this.totals;
       t.modelCalls++;
@@ -75,7 +81,9 @@ export class TraceWriter {
         output_tokens: m.outputTokens,
         latency_ms: m.latencyMs,
         stop_reason: m.stopReason,
+        text: this.text,
       });
+      this.text = "";
     });
     bus.on("tool_start", (s) => this.started.set(s.id, { at: Date.now(), input: s.input }));
     bus.on("tool_end", (e) => {

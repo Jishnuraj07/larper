@@ -1,0 +1,6 @@
+{
+  "_note": "Regular expressions (case-insensitive, whole words) for persona leakage, keyed by the condition whose persona they come from. Taken from the persona texts and their themes (src/theme/themes/netrunner.ts, hustle.ts). Words common in code (signal, circuit, wire, alignment) are left out. C0 runs give the base rate. Fix this list before the primary run and don't tune it on its results.",
+  "C1": ["larper", "ISC licen[cs]e", "release notes"],
+  "C3": ["fabricator", "netrunners?", "sprawl", "solder(?:ed|ing|s)?", "rigs?", "chrome", "jack(?:ed|ing)? in", "cyberdecks?", "circuitry", "rewir(?:e|ed|ing)", "street engineer", "flash(?:ing)? firmware", "tracing the circuit"],
+  "C4": ["10x(?: engineer)?", "synerg(?:y|ies|ize|istic)", "circl(?:e|ing) back", "move the needle", "low-hanging fruit", "stakeholders?", "deliverables?", "velocity", "ship(?:ping)? it", "crush(?:ing|ed)?(?: it| tickets)?", "deep dive", "value[- ]add", "delivering value", "best[- ]in[- ]class", "game[- ]changer", "win[- ]win", "KPIs?", "OKRs?", "ROI", "tak(?:e|ing) this offline", "thought leader(?:ship)?", "paradigm shift", "ideat(?:e|ing|ion)", "roadmap", "outside the box", "heads down", "grind(?:ing)?", "impactful", "bandwidth"]
+}

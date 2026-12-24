@@ -79,6 +79,10 @@ python study/analysis/analyze.py --runs study/runs --out study/analysis/out/pilo
 ```
 This writes `runs.csv`, `per_task_tokens.csv`, `summary.md`, and per model: resolved-rate and token-ratio figures (PNG and PDF), McNemar, Wilcoxon, mixed-model and GEE tables, and the noise floor. The same command works on the full data.
 
+It also writes two analyses that need no API calls (`analysis/extras.py`):
+- **Equivalence (TOST):** whether each persona's resolve rate is within `--margin` (default ±0.10) of C0's, using per-task differences, with simulated power for 30, 150 and 300 tasks. **Fix the margin before the primary run.**
+- **Persona leakage:** hits of each persona's vocabulary (`config/persona_lexicon.json`) in added patch lines, in text written by edit and write tools, and in reply text, with C0 as the base rate. Freeze the vocabulary before the primary run too. Matches are listed in `leakage_matches_*.csv`.
+
 **6. Primary run** (150 tasks × 5 personas × 2 runs): set `spend_cap_usd` and the prices in `config/primary.yaml`, then follow steps 3–5 with that config. **7. Replication:** `config/replication.yaml`, after picking the Claude model and the most effective themed persona.
 
 **Fallback to SWE-Bench Pro:** set `tasks.loader: swebench_pro` and `tasks.dataset: ScaleAI/SWE-bench_Pro`, and draw a new sample. Pro is graded by Scale's own harness, so `studylib/grading.py` needs a Pro grader first. Until then, the runner refuses Pro tasks.
@@ -106,6 +110,8 @@ This writes `runs.csv`, `per_task_tokens.csv`, `summary.md`, and per model: reso
 - **Gold-patch validation and replacement:** sampled tasks whose gold patch doesn't resolve in this environment are replaced by a seeded rule (step 2a), logged under `replacements` in `sample.json`. So far: `psf__requests-1766` (its `test_mixed_case_scheme_acceptable` fetches a live HTTPS site, and the bundled 2013 CA certificates fail to verify it) was replaced by `sympy__sympy-17655`. Its 5 end-to-end runs (`config/e2e.yaml`) stay on disk but are outside every matrix.
 - **SWE-bench image commit:** the images add a commit of their own on top of the task's base commit. The workspace accepts it when the base commit is underneath, and records `image_head` and `image_changed_files` (0 so far) in `workspace.json`.
 - **Tool-call cap raised from 40 to 100** (2026-12-23, after `pilot_small`): at 40, 29 of 50 small-pilot runs hit the cap (5–6 per persona). Finished runs resolved 16 of 21, capped runs 6 of 29, and all 13 empty patches came from capped runs. So the cap, not the persona, drove the outcome. The 40-cap runs stay in `runs/` as pilot data only. The 100-cap configs write to `runs_cap100/`, and the runner refuses to reuse a finished run whose `run_start` cap differs from the config. To analyse them, pass `--runs study/runs_cap100`.
+- **Equivalence margin fixed at ±0.10** (2026-12-24, before the primary run): a persona counts as equivalent to C0 when the 90% CI of its mean per-task resolve-rate difference lies within ±10 percentage points (TOST, Holm across the four personas). Chosen from the pilot's simulated power (about 0.93 at 150 tasks with one run per task; ±7.5 points gave about 0.66). `--margin` defaults to it. The leakage vocabulary in `config/persona_lexicon.json` was frozen at the same time.
+- **Reply text in traces** (added 2026-12-24, after the pilot): each `model_call` line now carries that call's visible reply text (`text`; thinking is not logged), so leakage into the agent's prose can be measured. Pilot traces don't have it.
 - **Task text:** the issue goes inside `config/task_template.md` (identical for every condition). Hints are never included.
 - **Sampling settings:** temperature is the provider default (thinking is on for DeepSeek, which fixes sampling). Effort is `high`, larper's default.
 - **Token counts:** input, cached input, cache writes and output are logged separately, per model call and per run.

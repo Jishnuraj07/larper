@@ -14,6 +14,7 @@ from studylib.grading import model_name, parse_report, report_path  # noqa: E402
 from studylib.tasks import Task, allocate, replace_failed, stratified_sample  # noqa: E402
 import analyze  # noqa: E402
 import run  # noqa: E402
+import extras  # noqa: E402
 
 
 class Sampling(unittest.TestCase):
@@ -116,6 +117,42 @@ class RunnerCap(unittest.TestCase):
             self.assertIsNone(run.trace_max_steps(d))
             (d / "trace.jsonl").write_text(json.dumps({"type": "run_start", "max_steps": 40}) + "\n" + "{}\n")
             self.assertEqual(run.trace_max_steps(d), 40)
+
+
+class Equivalence(unittest.TestCase):
+    def test_tost_inside_and_outside_margin(self):
+        import numpy as np
+        d = np.array([0] * 27 + [1, -1, 1], dtype=float)
+        r = extras.tost(d, 0.10)
+        self.assertLess(r["ci90_high"], 0.25)
+        self.assertGreater(r["p_tost"], 0.05)          # 30 tasks can't show +-0.10
+        r = extras.tost(np.tile(d, 10), 0.10)
+        self.assertLess(r["p_tost"], 0.05)             # 300 tasks with the same spread can
+        self.assertAlmostEqual(r["mean_diff"], 1 / 30)
+
+    def test_tost_all_tasks_agree(self):
+        import numpy as np
+        self.assertEqual(extras.tost(np.zeros(10), 0.05)["p_tost"], 0.0)
+
+
+class Leakage(unittest.TestCase):
+    def test_lexicon_matches_whole_words_and_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lex = Path(tmp) / "lex.json"
+            lex.write_text(json.dumps({"C4": ["synerg(?:y|ies)", "roadmap"], "_note": "x"}))
+            pats = extras.load_lexicon(lex)
+            self.assertEqual(extras.hits("Synergy! roadmaps synergies", pats["C4"]), ["Synergy", "synergies"])
+            run = Path(tmp) / "m" / "C4" / "t" / "run0"
+            run.mkdir(parents=True)
+            (run / "patch.diff").write_text("+++ b/x.py\n+# synergy here\n-roadmap\n")
+            (run / "trace.jsonl").write_text("\n".join(json.dumps(r) for r in [
+                {"type": "tool_call", "tool": "edit_file", "args": {"old_string": "a\nroadmap", "new_string": "a\nroadmap\nnew roadmap"}},
+                {"type": "model_call", "text": "Let's circle back on synergy."}]) + "\n")
+            import pandas as pd
+            d = pd.DataFrame([{"persona": "C4", "task_id": "t", "run_index": 0, "run_dir": "m/C4/t/run0"}])
+            per_run, snippets = extras.leakage(d, Path(tmp), pats)
+            got = dict(zip(per_run["source"], per_run["hits_C4"]))
+            self.assertEqual(got, {"patch": 1, "edits": 1, "replies": 1})
 
 
 if __name__ == "__main__":
