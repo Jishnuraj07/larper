@@ -143,6 +143,10 @@ The primary experiment crosses 150 tasks with 5 conditions and 2 independent run
 The design is fully within-task: every condition runs on every task.
 The two C0 runs per task give a noise floor: how often the same prompt disagrees with itself.
 Before the primary run we ran a 30-task pilot (one run per cell, 150 runs) to check the pipeline and estimate cost.
+The pilot used the same agent, model, settings and cap as the primary run, and its tasks are a subset of the primary sample.
+Its runs therefore serve as the first of the two runs for those 30 tasks, and the primary run adds the remaining 1{,}350.
+These 150 runs predate the logging of reply text, so prose leakage (Section~\ref{sec:outcomes}) is measured on the other runs only.
+We chose the equivalence margin (Section~\ref{sec:stats}) from the spread of the pilot's per-task differences, not from their direction.
 Cost is tracked from the token counts and the provider's per-token prices, and a spend cap stops new runs from launching once it would be exceeded.
 
 \subsection{Outcomes}
